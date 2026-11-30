@@ -1,0 +1,11 @@
+{
+  "name": "arcana-study-expedition",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 server/server.py",
+    "test": "python3 -m unittest discover -s tests -v",
+    "check": "node --check dist/questions.js && node --check dist/party.js && node --check dist/event-queue.js && node --check dist/app.js && node --check dist/game.js && node --check dist/scene.js && node --check dist/combat.js && node --check dist/hud-layout.js && node --check dist/rules.js && node --check dist/presentation-state.js && node --check dist/vitals.js"
+  }
+}

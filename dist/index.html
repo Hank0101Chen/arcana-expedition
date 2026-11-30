@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111c1b"><meta name="description" content="一場用知識點亮的雙人冒險。3D 合作卡牌、基礎資訊題目，與夥伴一起探索未知。">
+  <title>知識遠征 Arcana｜雙人合作卡牌冒險</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23172522'/%3E%3Cpath d='M20 4 33 20 20 36 7 20Z' fill='none' stroke='%23d8bf81' stroke-width='2'/%3E%3Cpath d='m12 23 8-12 8 12-8-4Z' fill='%23d8bf81'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css?v=20261024-coop-hand2">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body class="in-start">
+  <svg class="svg-defs" aria-hidden="true"><defs>
+    <symbol id="i-logo" viewBox="0 0 32 36"><path d="M16 2 29 18 16 34 3 18Z"/><path d="m8 22 8-13 8 13-8-4Z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2Z"/><path d="M9 3v15M15 6v15"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5c-3-3-7-3-10-1v15c3-2 7-2 10 1 3-3 7-3 10-1V4c-3-2-7-2-10 1Zm0 0v15"/><path d="M5 7h3M16 7h3M5 11h3M16 11h3"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21v-4a6 6 0 0 1 12 0v4M16 4a3 3 0 0 1 0 6M17 13a6 6 0 0 1 4 6v2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3Z"/><circle cx="12" cy="11" r="3"/></symbol>
+    <symbol id="i-sword" viewBox="0 0 24 24"><path d="m5 21 4-4m-4-5 7 7m-4-5L19 3h3v3L11 17M3 21l2 1 1-2-1-1Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20C0 8 8 2 21 3c0 14-7 21-17 17Zm0 0L16 8M9 15h7M9 15V9"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="6" y="3" width="14" height="18" rx="2"/><path d="m3 5-2 14 3 1M10 8h6M10 12h4M10 16h6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 8a3 3 0 1 1 5 2c-2 1-2 2-2 4M12 17v1"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="m3 9 4 0 5-5v16l-5-5H3ZM16 8a6 6 0 0 1 0 8M19 4a11 11 0 0 1 0 16"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21 3 12C-3 5 7-2 12 5c5-7 15 0 9 7Z"/></symbol>
+    <symbol id="i-crystal" viewBox="0 0 24 24"><path d="m12 1 8 7-3 12-5 3-5-3L4 8Zm0 0v22M4 8l8 4 8-4M7 20l5-8 5 8"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-40 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(40 12 12)"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-blades" viewBox="0 0 24 24"><path d="M3 3h3l14 14-3 3L3 6Zm18 0h-3l-6 6m-3 6-5 5m11-1 6-6M3 14l7 7"/></symbol>
+    <symbol id="i-nova" viewBox="0 0 24 24"><path d="m12 1 2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4Z"/></symbol>
+  <symbol id="i-poison" viewBox="0 0 24 24"><path d="M9 2h6m-5 0v6L4 18c-1 2 0 4 3 4h10c3 0 4-2 3-4L14 8V2M7 15h10"/><circle cx="10" cy="18" r=".7"/><circle cx="15" cy="17" r=".7"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+<symbol id="i-weak" viewBox="0 0 24 24"><path d="m6 3 5 7-5 3 8 8M16 3l-2 5 5 3-3 10M2 12h5m11 0h4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v4"/></symbol>
+<symbol id="i-recycle" viewBox="0 0 24 24"><path d="M20 9a8 8 0 0 0-14-4L3 8m0-5v5h5M4 15a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 5 4 5 5-7 5 7 4-5-2 14H5ZM6 22h12"/></symbol>
+</defs></svg>
+  <main class="game-screen" id="game-screen" inert aria-hidden="true">
+    <section class="battle-panel" aria-label="全螢幕 3D 戰場">
+      <div id="battlefield"><div id="scene-loading"><span class="loading-orb"></span>正在喚醒森林…</div></div>
+      <div class="world-vignette" aria-hidden="true"></div>
+      <div id="enemy-hud"></div>
+      <div class="character-label knight-label" data-unit-slot="0"><span class="character-dot"></span><span>亞嵐</span><small>符文騎士</small><div class="character-vitals" id="knight-vitals"></div></div>
+      <div class="character-label mage-label" data-unit-slot="1"><span class="character-dot purple"></span><span>星語</span><small>星術師</small><div class="character-vitals" id="mage-vitals"></div></div>
+      <div id="damage-float" aria-live="polite"></div>
+    </section>
+
+    <header class="game-topbar">
+      <a class="wordmark" href="./" aria-label="知識遠征首頁"><svg><use href="#i-logo"/></svg><span>知識遠征<small>ARCANA EXPEDITION</small></span></a>
+      <div class="run-info"><span class="gold-counter" title="遠征金幣">◈ <b id="coins">0</b></span><span class="run-divider"></span><span class="act-label" id="floor-label">第 1 層</span><strong id="chapter-name">苔光遺跡</strong></div>
+      <div class="route" id="route" aria-label="遠征路線"></div>
+      <nav class="hud-tools" aria-label="遊戲選單">
+        <button class="hud-tool" data-view="library" title="知識圖鑑" aria-label="知識圖鑑"><svg><use href="#i-book"/></svg></button>
+        <button class="hud-tool" id="deck-button" title="查看牌組" aria-label="查看牌組"><svg><use href="#i-cards"/></svg><span id="deck-count">10</span></button>
+        <button class="hud-tool" id="invite-button" title="組隊連線" aria-label="組隊連線"><svg><use href="#i-team"/></svg></button>
+        <span class="run-divider"></span>
+        <button class="hud-tool" id="sound-toggle" aria-label="開啟音效" title="開啟音效"><svg><use href="#i-volume"/></svg><span id="sound-state">關</span></button>
+        <button class="hud-tool" id="fullscreen-toggle" title="切換全螢幕 · F" aria-label="切換全螢幕"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
+        <button class="hud-tool" data-view="settings" title="設定" aria-label="設定"><svg><use href="#i-settings"/></svg></button>
+        <button class="hud-tool" data-view="help" title="遊玩說明" aria-label="遊玩說明"><svg><use href="#i-help"/></svg></button>
+      </nav>
+    </header>
+
+    <div class="location-hud"><div class="location-kicker" id="encounter-label">第 1 層 / 4 · 第 1 戰 / 3</div><div><span id="area-name">初始之森</span><span class="location-weather">微光 · 薄霧</span></div><small><i></i><span id="battle-status">冒險進行中</span></small></div>
+    <div class="turn-order" aria-label="行動順序"><span class="round-label">回合 <b id="round">01</b></span><div id="turn-order-actors"></div></div>
+
+    <div class="hand-prompt" id="hand-prompt" hidden><button id="open-hand"><svg aria-hidden="true"><use href="#i-cards"/></svg><span>點擊角色，拿出手牌<small>肩後視角 · E</small></span></button></div>
+    <section class="action-menu" id="hand-section" aria-label="畫面下方中央的手牌">
+      <div class="action-tether" aria-hidden="true"></div>
+      <button class="hand-close" id="hand-close" aria-label="收起手牌，回到戰場">收牌 · Esc ×</button>
+      <div class="cards" id="hand"></div>
+      <div class="hand-caption"><span id="hand-count">5 / 8 張手牌</span><div class="hand-pagination"><button id="hand-prev" aria-label="上一頁手牌">‹</button><span id="hand-page-label">1 / 1 頁</span><button id="hand-next" aria-label="下一頁手牌">›</button></div><span class="key-hint">1 — 8 選牌</span></div>
+    </section>
+    <div class="waiting-turn" id="waiting-turn" hidden><span class="turn-indicator"></span><span id="waiting-label">等待夥伴行動</span></div>
+
+    <aside class="battle-journal"><details><summary>戰鬥紀錄 <span>⌃</span></summary><div id="battle-log" role="log" aria-live="polite"></div></details></aside>
+    <div class="combo-hud"><div class="combo-symbol"><svg><use href="#i-orbit"/></svg></div><div><div class="combo-title"><span>智慧共鳴</span><span id="combo-count">0 / 3</span></div><div class="combo-track" id="combo-track"><i></i><i></i><i></i></div><small>連續答對 3 題 · 連攜 +6 傷害</small></div></div>
+
+    <footer class="battle-hud">
+      <div class="energy-orb" aria-label="目前能量 3 / 3"><div class="orb-inner"><b id="energy">3</b><span>/3</span></div><span class="orb-label">能量</span></div>
+      <div class="party-hud"><div id="party-members"></div><span id="connection-pill" class="connection-pill"><i></i> 同機雙人</span></div>
+      <div class="bottom-hints"><button id="help-button">遊玩說明</button><span>左右旋轉 · 上下微調 · 滾輪縮放</span><button id="reset-camera" title="重設視角" aria-label="重設視角">⌖</button><span class="zoom-controls"><button id="zoom-out" aria-label="拉遠鏡頭">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="拉近鏡頭">+</button></span></div>
+      <div class="turn-actions"><div class="pile-counts"><button class="pile-button draw-pile" data-pile="draw" title="查看抽牌堆"><svg><use href="#i-cards"/></svg><b id="draw-count">5</b><span>抽牌堆</span></button><button class="pile-button discard-pile" data-pile="discard" title="查看棄牌堆"><svg><use href="#i-cards"/></svg><b id="discard-count">0</b><span>棄牌堆</span></button></div><div class="end-turn-wrap"><button id="end-turn" class="end-turn-button" title="結束回合 · 空白鍵">結束回合 <svg><use href="#i-arrow"/></svg></button><span id="next-turn">接下來：星語</span></div></div>
+    </footer>
+  </main>
+  <section id="start-screen" class="start-screen" aria-label="選擇遊玩模式與角色"><div class="start-shell"><h1 id="start-title" tabindex="-1">知識遠征</h1><p>正在準備你的旅程…</p></div></section>
+  <div class="modal-backdrop" id="modal-backdrop" hidden><section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"></section></div>
+  <div class="status-tooltip" id="status-tooltip" role="tooltip" hidden></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js?v=20261024-coop-hand2"></script>
+</body>
+</html>

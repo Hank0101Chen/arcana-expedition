@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.DS_Store
+.sites-runtime/
+preview.png
+*-preview.png
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.cloudflared/
+
+# Local deployment, credentials, and coursework
+.openai/
+arcana-deployment/
+*.log
+*.p12
+*.pfx
+*.docx
+*.pdf

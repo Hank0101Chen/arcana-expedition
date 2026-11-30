@@ -1,0 +1,135 @@
+{
+  "method": "Deterministic heuristic simulations. These are regression scenarios, not measured human win rates.",
+  "configuration": {
+    "hpByFloor": [
+      68,
+      74,
+      80,
+      86
+    ],
+    "damageByFloor": [
+      76,
+      78,
+      80,
+      82
+    ],
+    "guardPercent": 75,
+    "chargeGain": 1,
+    "enemyLimit": 2,
+    "rest": 4,
+    "bossRest": 12,
+    "pressureAfter": 4,
+    "pressureStep": 2,
+    "pressureCap": 8
+  },
+  "results": [
+    {
+      "role": "knight",
+      "accuracy": 1,
+      "strategy": "careful",
+      "wins": 60,
+      "trials": 60,
+      "averageEnemyPhases": 31.1,
+      "averageDamageTaken": 111.2
+    },
+    {
+      "role": "knight",
+      "accuracy": 1,
+      "strategy": "rush",
+      "wins": 51,
+      "trials": 60,
+      "averageEnemyPhases": 29.3,
+      "averageDamageTaken": 160.7
+    },
+    {
+      "role": "knight",
+      "accuracy": 0.85,
+      "strategy": "careful",
+      "wins": 53,
+      "trials": 60,
+      "averageEnemyPhases": 35.8,
+      "averageDamageTaken": 145.2
+    },
+    {
+      "role": "knight",
+      "accuracy": 0.85,
+      "strategy": "rush",
+      "wins": 31,
+      "trials": 60,
+      "averageEnemyPhases": 32.8,
+      "averageDamageTaken": 189.5
+    },
+    {
+      "role": "knight",
+      "accuracy": 0.65,
+      "strategy": "careful",
+      "wins": 13,
+      "trials": 60,
+      "averageEnemyPhases": 40.1,
+      "averageDamageTaken": 177.8
+    },
+    {
+      "role": "knight",
+      "accuracy": 0.65,
+      "strategy": "rush",
+      "wins": 4,
+      "trials": 60,
+      "averageEnemyPhases": 34,
+      "averageDamageTaken": 201.6
+    },
+    {
+      "role": "mage",
+      "accuracy": 1,
+      "strategy": "careful",
+      "wins": 60,
+      "trials": 60,
+      "averageEnemyPhases": 29.2,
+      "averageDamageTaken": 70.9
+    },
+    {
+      "role": "mage",
+      "accuracy": 1,
+      "strategy": "rush",
+      "wins": 55,
+      "trials": 60,
+      "averageEnemyPhases": 24.5,
+      "averageDamageTaken": 108.9
+    },
+    {
+      "role": "mage",
+      "accuracy": 0.85,
+      "strategy": "careful",
+      "wins": 58,
+      "trials": 60,
+      "averageEnemyPhases": 36,
+      "averageDamageTaken": 110.4
+    },
+    {
+      "role": "mage",
+      "accuracy": 0.85,
+      "strategy": "rush",
+      "wins": 31,
+      "trials": 60,
+      "averageEnemyPhases": 29.3,
+      "averageDamageTaken": 144.1
+    },
+    {
+      "role": "mage",
+      "accuracy": 0.65,
+      "strategy": "careful",
+      "wins": 38,
+      "trials": 60,
+      "averageEnemyPhases": 45.8,
+      "averageDamageTaken": 164.1
+    },
+    {
+      "role": "mage",
+      "accuracy": 0.65,
+      "strategy": "rush",
+      "wins": 1,
+      "trials": 60,
+      "averageEnemyPhases": 32,
+      "averageDamageTaken": 161.3
+    }
+  ]
+}
