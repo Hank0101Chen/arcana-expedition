@@ -13,23 +13,23 @@ python3 server/server.py
 
 開啟 http://localhost:4173 即可遊玩。
 
-### 兩台電腦連線
+### 帳號與雙人遊玩
 
-```sh
-python3 server/server.py --host 0.0.0.0 --port 4173 --public-origin http://192.168.1.10:4173
-```
+使用首頁的「註冊」建立帳號。帳號為 3–24 個英文字母、數字或底線，不分大小寫。密碼為 15–128 個字元，不需要提供電子郵件。註冊成功會自動登入。兩位玩家使用不同帳號，一人建立房間，另一人輸入六位房間碼加入。單人模式可直接遊玩。
 
-將範例 `192.168.1.10` 換成伺服器電腦的實際區網 IP。兩台電腦連上相同網路，分別開啟該網址。第一位玩家建立房間、第二位輸入六位房間碼，各自選擇角色。可能需要在 macOS 防火牆允許 Python 接受連入連線。
+帳號與登入工作階段預設存於 `.arcana-data/accounts.sqlite3`，可用 `--account-db` 指定其他非公開路徑。帳號使用 PBKDF2-HMAC-SHA256 和獨立 salt 儲存密碼雜湊。伺服器只保存工作階段憑證的雜湊，登入 Cookie 七天到期，登出時撤銷。房間狀態仍僅存於記憶體。保留帳號資料庫以便升級後繼續使用原帳號。
+
+本機開發可使用 `http://localhost:4173`。跨裝置遊玩請透過 HTTPS，例如用下方的 Cloudflare Tunnel。瀏覽器會以登入 Cookie 識別帳號，如果要在同一台電腦測試兩位玩家，可以用一般視窗和無痕視窗分別登入。
 
 ### Cloudflare Tunnel 與安全設定
 
-使用 Cloudflare Tunnel 部署時，將 Tunnel 的下游服務設成 `http://127.0.0.1:4173`。請把下列範例的 `game.example.com` 換成你自己的正式網域，再加入允許的來源：
+正式網域必須明確加入來源白名單：
 
 ```sh
-python3 server/server.py --host 127.0.0.1 --port 4173 --public-origin https://game.example.com
+python3 server/server.py --host 127.0.0.1 --port 4173 --public-origin https://game.example.com --cloudflare-proxy
 ```
 
-`--public-origin` 不加結尾斜線，可以重複指定。未指定時只接受本機回環位址與實際監聽埠；不根據 `X-Forwarded-Host` 或其他使用者可偽造的標頭擴充允許範圍。API 檢查 Origin 與 Fetch Metadata，POST 僅接受 JSON，房間仍需要各玩家的 Bearer 憑證。
+將 `game.example.com` 改成自己的 HTTPS 網域，並將 Tunnel 的內部服務設成 `http://127.0.0.1:4173`。`--public-origin` 不加結尾斜線，可以重複指定。只在遊戲透過回環介面的 Cloudflare Tunnel 提供服務時使用 `--cloudflare-proxy`，以便依訪客連線位址限制登入嘗試。API 核對 Origin 與 Fetch Metadata，POST 只接受 JSON。房間操作須同時持有登入 Cookie 和該席位的 Bearer 憑證。
 
 `server/security.py` 明列允許公開的 32 個遊戲檔案。GET 與 HEAD 使用同一套檢查，禁止目錄列表、符號連結、目錄穿越及未列入的檔案；即使不小心把 `.env`、備份或 `secrets.json` 放進 `dist/`，也不會因此自動公開。新增合法資產需審查後加入 `PUBLIC_FILES`，並更新測試。網站的 JavaScript、模型和離線題庫本來就會被瀏覽器下載，不能存放金鑰。
 
@@ -70,13 +70,13 @@ python3 server/server.py --host 127.0.0.1 --port 4173 --public-origin https://ga
 - 房間狀態由伺服器裁決，使用每房間 RLock 序列化共享資料的讀寫。待答題目與作答結果以玩家分開保存，題目 token、卡牌 ID、關卡與回合編號防止延遲操作套用到新題或新回合。
 - 每個請求使用 requestId；同一玩家重送相同操作會回傳目前狀態而不重複執行，最近 512 個成功操作以記憶體快取。用同一 ID 改送不同內容會被拒絕。客戶端忽略較舊的 revision；GET 心跳不受動畫播放阻塞。
 - 若隊友先擊倒已選目標，尚未結算的卡牌改向第一個存活敵人；若全數敵人已倒下，清除待答題目且不額外消耗能量。
-- 每 1.5 秒同步房間，10 秒未收到心跳視為離線；隊友離線時暫停操作，自動重新連線後繼續。
+- 每 500 毫秒同步房間，10 秒未收到心跳視為離線；隊友離線時暫停操作，自動重新連線後繼續。
 
 ## 展示版與連線版
 
 `dist/` 可以直接靜態託管；靜態展示版提供完整單人遊戲與選角畫面。跨裝置連線需使用此專案的 Python 伺服器。Python API 與前端應由同一來源提供。
 
-這是可操作的專題 MVP，使用 HTTP JSON 輪詢同步，尚未提供帳號密碼、公開配對、資料庫存檔或 WebSocket。房間暫存於 Python 記憶體，伺服器重啟會清除；閒置超過 24 小時的房間會在建立新房間時回收。房間憑證使用分頁工作階段儲存，因此同一瀏覽器的不同分頁也能分別加入兩個角色；重新整理可恢復，但關閉分頁或清除儲存空間後，無法找回原房間身分。金幣目前為遠征分數，沒有商店。
+遊戲使用 HTTP JSON 輪詢同步。房間暫存於 Python 記憶體，伺服器重啟會清除，閒置超過 24 小時的房間會在建立新房間時回收。登入後，原分頁可用保存的房間憑證重新加入原房間。金幣目前為遠征分數。
 
 題目是為了輕鬆複習而編寫的原創基礎練習，並非歷屆研究所試題。題庫在 `dist/data.json`，可擴充難度、科目、題目與卡牌。
 
@@ -154,7 +154,7 @@ node tests/test_presentation.mjs
 
 `node tests/test_balance.mjs --report` 使用固定種子，對兩職業、三種答對率與兩種策略各模擬 60 次，共 720 場遠征。結果保存於 `tests/solo-balance-report.json`。這些是自動策略回歸情境，不代表實際玩家勝率；用於檢查兩個職業可通關，以及答題正確率與防守選擇確實影響結果。另以 60 場完整遠征檢查騎士＋星術師、雙騎士、雙星術師的可行性。
 
-多人 API 的健康檢查現在回傳 `features: 7`。房主需重新啟動 Python 服務，前端才會開放選角連線。建立與加入房間都接受 `roleId: "knight" | "mage"`；加入時在房間鎖內驗證角色，再分配玩家憑證，無效角色不會占用席位。過往單人雙角色存檔會轉為當時操作角色的一人隊伍，保留該角色牌組與遠征進度。
+多人 API 的健康檢查現在回傳 `features: 8`。建立與加入房間都接受 `roleId: "knight" | "mage"`。加入時在房間鎖內驗證帳號與角色，再分配玩家憑證。過往單人雙角色存檔會轉為當時操作角色的一人隊伍，保留該角色牌組與遠征進度。
 
 題庫可用 `python3 scripts/expand_questions.py` 重建（冪等）。`node tests/test_questions.mjs` 逐題驗證 928 組正確／錯誤作答，核對 JavaScript / Python 一致性、題庫用盡、不重複、保留、天生技及動態傷害。數值題依指定單位接受十進位數字，排序題必須是完整不重複的排列；不執行使用者輸入的計算式。
 

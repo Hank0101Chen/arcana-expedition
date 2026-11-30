@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / 'server'))
 import server
+from accounts import Accounts
 
 
 class QuietHandler(server.Handler):
@@ -41,6 +42,7 @@ class SecurityTests(unittest.TestCase):
         cls.root_patch = patch.object(server, 'ROOT', cls.root)
         cls.root_patch.start()
         cls.httpd = ThreadingHTTPServer(('127.0.0.1', 0), QuietHandler)
+        cls.httpd.accounts = Accounts(Path(cls.temp.name) / 'accounts.sqlite3')
         cls.httpd.public_origins = ('https://game.example.com',)
         cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
         cls.thread.start()
@@ -168,13 +170,16 @@ class SecurityTests(unittest.TestCase):
                 conn.close()
 
     def test_room_tokens_are_required_and_never_in_public_state(self):
-        _, _, raw = self.request('POST', '/api/rooms', '{}', {'Content-Type': 'application/json'})
+        _, token = self.httpd.accounts.authenticate({'username':'security_tester','password':'fixture password for testing'},
+            registering=True,address='test',previous_session='')
+        cookie = {'Cookie': 'arcana-session=' + token}
+        _, _, raw = self.request('POST', '/api/rooms', '{}', dict(cookie, **{'Content-Type': 'application/json'}))
         room = json.loads(raw)
         try:
             path = '/api/rooms/' + room['code']
-            self.assertEqual(self.request('GET', path)[0], 403)
-            self.assertEqual(self.request('GET', path, headers={'Authorization': 'Bearer wrong'})[0], 403)
-            status, headers, raw = self.request('GET', path, headers={'Authorization': 'Bearer ' + room['token']})
+            self.assertEqual(self.request('GET', path)[0], 401)
+            self.assertEqual(self.request('GET', path, headers=dict(cookie, Authorization='Bearer wrong'))[0], 403)
+            status, headers, raw = self.request('GET', path, headers=dict(cookie, Authorization='Bearer ' + room['token']))
             self.assertEqual(status, 200)
             self.assertEqual(headers.get('Cache-Control'), 'no-store')
             self.assertNotIn(room['token'].encode(), raw)

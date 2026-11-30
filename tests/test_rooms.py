@@ -1,6 +1,6 @@
 from answer_helpers import test_answer
 """Real simultaneous HTTP clients exercise the room lock and retry boundary."""
-import copy,json,sys,threading,unittest,uuid
+import copy,json,sys,tempfile,threading,unittest,uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -8,17 +8,31 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).parents[1]/'server'))
 from server import Handler,ROOMS
+from accounts import Accounts
 class RoomTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=cls.server.serve_forever,daemon=True).start();cls.base=f'http://127.0.0.1:{cls.server.server_port}'
+        cls.temp=tempfile.TemporaryDirectory()
+        cls.server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        cls.server.accounts=Accounts(Path(cls.temp.name)/'accounts.sqlite3')
+        cls.cookies=[]
+        for username in ('room_tester_a','room_tester_b'):
+            _, session=cls.server.accounts.authenticate({'username':username,'password':'fixture password for testing'},
+                registering=True,address='test',previous_session='')
+            cls.cookies.append('arcana-session='+session)
+        cls.room_actors={}
+        threading.Thread(target=cls.server.serve_forever,daemon=True).start();cls.base=f'http://127.0.0.1:{cls.server.server_port}'
     @classmethod
-    def tearDownClass(cls):cls.server.shutdown();cls.server.server_close()
+    def tearDownClass(cls):cls.server.shutdown();cls.server.server_close();cls.temp.cleanup()
     def api(self,path,body=None,token=None):
-        headers={'Content-Type':'application/json'}
+        actor=self.room_actors.get(token, int(path.endswith('/join')))
+        headers={'Content-Type':'application/json','Cookie':self.cookies[actor]}
         if token:headers['Authorization']='Bearer '+token
         try:
-            with urlopen(Request(self.base+path,data=json.dumps(body).encode() if body is not None else None,headers=headers),timeout=8) as r:return r.status,json.load(r)
+            with urlopen(Request(self.base+path,data=json.dumps(body).encode() if body is not None else None,headers=headers),timeout=8) as r:
+                result=json.load(r)
+                if 'token' in result:self.room_actors[result['token']]=actor
+                return r.status,result
         except HTTPError as e:return e.code,json.load(e)
     def setUp(self):
         _,self.a=self.api('/api/rooms',{});self.code=self.a['code'];_,self.b=self.api('/api/rooms/'+self.code+'/join',{});self.room=ROOMS[self.code];self.path=f'/api/rooms/{self.code}/action'

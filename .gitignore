@@ -19,3 +19,8 @@ arcana-deployment/
 *.pfx
 *.docx
 *.pdf
+
+# Local account data
+.arcana-data/
+*.sqlite3
+*.sqlite3-*

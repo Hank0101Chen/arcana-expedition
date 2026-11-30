@@ -2,10 +2,13 @@
 """Dependency-free Python HTTP server with token-based two-player rooms."""
 import argparse
 import json
+from http.cookies import CookieError, SimpleCookie
+from ipaddress import ip_address
 import os
 import re
 import secrets
 import shutil
+import sqlite3
 import string
 import threading
 import time
@@ -13,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from accounts import AccountError, Accounts, SESSION_SECONDS
 from engine import Game, RuleError
 from security import CONTENT_TYPES, SECURITY_HEADERS, canonical_origin, request_origin, static_file
 
@@ -22,10 +26,11 @@ ROOMS_LOCK = threading.RLock()
 ROOM_TTL = 24 * 60 * 60
 
 class Room:
-    def __init__(self, name, role_id="knight"):
+    def __init__(self, name, role_id, username):
         self.game = Game(mode="coop", roles=[role_id,"mage"])
         self.game.state['phase'] = 'lobby'
         self.tokens = {secrets.token_urlsafe(32): 0}
+        self.members = [username, None]
         self.seen = [time.time(), 0]
         self.joined = False
         self.lock = threading.RLock()
@@ -37,10 +42,11 @@ class Room:
         if name:
             self.game.state['players'][0]['name'] = name
 
-    def player(self, token):
-        if token not in self.tokens:
-            raise PermissionError('登入已失效，請重新加入房間')
-        return self.tokens[token]
+    def player(self, token, username):
+        seat = self.tokens.get(token)
+        if seat is None or self.members[seat] != username:
+            raise PermissionError('這個帳號沒有此房間的操作權限')
+        return seat
 
     def public(self):
         state = self.game.public()
@@ -51,7 +57,7 @@ class Room:
             and self.hand_context[i] == context and self.hand_open[i]
             and time.time() - self.hand_seen[i] < 8) for i in range(2)]
         state['handViewSequences'] = self.hand_sequence.copy()
-        state['features'] = 7
+        state['features'] = 8
         return state
 
     def set_hand_view(self, actor, payload):
@@ -149,18 +155,74 @@ class Handler(BaseHTTPRequestHandler):
             safe = ''.join(c if c.isprintable() else '?' for c in path)
             super().log_message('%s %s', getattr(self, 'command', ''), safe[:256])
 
-    def send_json(self, value, status=200):
+    def send_json(self, value, status=200, *, cookie=None):
         body = json.dumps(value, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', str(len(body)))
+        if cookie is not None:
+            self.send_header('Set-Cookie', cookie)
         self.end_headers()
         if self.command != 'HEAD':
             self.wfile.write(body)
 
     def token(self):
         return self.headers.get('Authorization', '').removeprefix('Bearer ')
+
+    @property
+    def cookie_name(self):
+        return '__Host-arcana-session' if self.expected_origin[0] == 'https' else 'arcana-session'
+
+    def session_token(self):
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get('Cookie', ''))
+        except CookieError:
+            return ''
+        return cookie[self.cookie_name].value if self.cookie_name in cookie else ''
+
+    def session_cookie(self, token):
+        max_age = SESSION_SECONDS if token else 0
+        secure = '; Secure' if self.expected_origin[0] == 'https' else ''
+        return f'{self.cookie_name}={token}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Strict{secure}'
+
+    def current_username(self):
+        return self.server.accounts.username_for(self.session_token())
+
+    def require_account(self):
+        username = self.current_username()
+        if username is None:
+            raise AccountError('請先登入帳號', 401)
+        return username
+
+    def throttle_address(self):
+        peer = ip_address(self.client_address[0])
+        if peer.is_loopback and self.expected_origin[0] == 'https' and getattr(self.server, 'cloudflare_proxy', False):
+            try:
+                return str(ip_address(self.headers.get('CF-Connecting-IP', '')))
+            except ValueError:
+                pass
+        return str(peer)
+
+    def account_operation(self, path, payload):
+        if path not in ('/api/auth/register', '/api/auth/login', '/api/auth/logout'):
+            raise KeyError('找不到此 API')
+        if self.headers.get('Origin') is None:
+            raise AccountError('僅允許同來源操作', 403)
+        scheme, hostname, _ = self.expected_origin
+        if scheme != 'https' and hostname not in ('localhost', '127.0.0.1', '::1'):
+            raise AccountError('帳號功能需透過 HTTPS 使用', 403)
+        previous_session = self.session_token()
+        if path == '/api/auth/logout':
+            self.server.accounts.revoke(previous_session)
+            return self.send_json({'user': None}, cookie=self.session_cookie(''))
+        registering = path == '/api/auth/register'
+        username, token = self.server.accounts.authenticate(payload, registering=registering,
+                                                             address=self.throttle_address(),
+                                                             previous_session=previous_session)
+        return self.send_json({'user': {'username': username}}, 201 if registering else 200,
+                              cookie=self.session_cookie(token))
 
     def get_room(self, code):
         with ROOMS_LOCK:
@@ -170,7 +232,11 @@ class Handler(BaseHTTPRequestHandler):
         return room
 
     def error_response(self, exc):
-        if isinstance(exc, PermissionError):
+        if isinstance(exc, sqlite3.Error):
+            return self.send_json({'error': '帳號服務暫時無法使用，請稍後再試'}, 503)
+        if isinstance(exc, AccountError):
+            status = exc.status
+        elif isinstance(exc, PermissionError):
             status = 403
         elif isinstance(exc, KeyError):
             status = 404
@@ -183,18 +249,22 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith('/api/') and not self.browser_context_allowed():
             return
         if path == '/api/health':
-            return self.send_json({'service': 'arcana', 'version': 2, 'features': 7})
+            return self.send_json({'service': 'arcana', 'version': 2, 'features': 8})
         if path.startswith('/api/'):
             try:
+                if path == '/api/auth/me':
+                    username = self.current_username()
+                    return self.send_json({'user': {'username': username} if username else None})
                 match = re.fullmatch(r'/api/rooms/([A-Z0-9]{6})', path)
                 if not match:
                     raise KeyError('找不到此 API')
+                username = self.require_account()
                 room = self.get_room(match[1])
                 with room.lock:
-                    actor = room.player(self.token())
+                    actor = room.player(self.token(), username)
                     room.seen[actor] = time.time()
                     return self.send_json({'state': room.public()})
-            except (RuleError, PermissionError, KeyError) as exc:
+            except (AccountError, RuleError, PermissionError, KeyError, sqlite3.Error) as exc:
                 return self.error_response(exc)
         target = static_file(ROOT, path)
         if target is None:
@@ -228,7 +298,10 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise RuleError('請求格式錯誤')
             path = urlsplit(self.path).path
+            if path.startswith('/api/auth/'):
+                return self.account_operation(path, payload)
             if path == '/api/rooms':
+                username = self.require_account()
                 name = nickname(payload.get('name'))
                 with ROOMS_LOCK:
                     for code in list(ROOMS):
@@ -239,22 +312,26 @@ class Handler(BaseHTTPRequestHandler):
                     code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
                     while code in ROOMS:
                         code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
-                    room = ROOMS[code] = Room(name, payload.get("roleId","knight"))
+                    room = ROOMS[code] = Room(name, payload.get('roleId', 'knight'), username)
                 token = next(iter(room.tokens))
                 return self.send_json({'code': code, 'player': 0, 'token': token, 'state': room.public()}, 201)
             match = re.fullmatch(r'/api/rooms/([A-Z0-9]{6})/(join|action|leave|view)', path)
             if not match:
                 raise KeyError('找不到此 API')
+            username = self.require_account()
             code, operation = match.groups()
             room = self.get_room(code)
             with room.lock:
                 if operation == 'join':
                     if room.joined:
                         raise RuleError('這個房間已經有兩位玩家')
+                    if room.members[0] == username:
+                        raise RuleError('請使用另一個帳號加入這個房間')
                     name = nickname(payload.get('name'))
                     room.game.choose_role(1,payload.get('roleId','mage'),name)
                     token = secrets.token_urlsafe(32)
                     room.tokens[token] = 1
+                    room.members[1] = username
                     room.joined = True
                     room.seen[1] = time.time()
                     if name:
@@ -263,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
                     room.game.state['revision'] += 1
                     room.game.log('夥伴已加入，遠征正式開始！')
                     return self.send_json({'code': code, 'player': 1, 'token': token, 'state': room.public()})
-                actor = room.player(self.token())
+                actor = room.player(self.token(), username)
                 if operation == 'leave':
                     room.seen[actor] = 0
                     room.hand_open[actor] = False
@@ -297,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({'state': room.public()})
         except RecursionError:
             return self.reject('請求內容過於複雜', 400)
-        except (RuleError, PermissionError, KeyError, ValueError, TypeError) as exc:
+        except (AccountError, RuleError, PermissionError, KeyError, ValueError, TypeError, sqlite3.Error) as exc:
             return self.error_response(exc)
 
 def main():
@@ -306,11 +383,21 @@ def main():
     parser.add_argument('--port', type=int, default=4173)
     parser.add_argument('--public-origin', action='append', default=[],
                         help='Explicit allowed origin, e.g. https://game.example.com (repeatable; no trailing slash)')
+    parser.add_argument('--account-db', type=Path, default=ROOT.parent / '.arcana-data' / 'accounts.sqlite3',
+                        help='SQLite file for accounts, outside the public assets directory')
+    parser.add_argument('--cloudflare-proxy', action='store_true',
+                        help='Use Cloudflare client addresses for login throttling behind a loopback Tunnel')
     args = parser.parse_args()
     if any(canonical_origin(origin) is None for origin in args.public_origin):
         parser.error('--public-origin 必須是完整的 http(s) 來源，不包含路徑或結尾斜線')
+    if args.cloudflare_proxy and args.host != '127.0.0.1':
+        parser.error('--cloudflare-proxy 須搭配回環監聽位址 127.0.0.1')
+    if ROOT.resolve() in (args.account_db.resolve(), *args.account_db.resolve().parents):
+        parser.error('帳號資料庫必須放在公開檔案目錄之外')
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.public_origins = tuple(args.public_origin)
+    server.accounts = Accounts(args.account_db)
+    server.cloudflare_proxy = args.cloudflare_proxy
     server.daemon_threads = True
     print('知識遠征已啟動：http://localhost:{}'.format(args.port), flush=True)
     if args.host == '0.0.0.0':

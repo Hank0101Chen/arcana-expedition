@@ -221,3 +221,25 @@
 .enemy-label.is-target>.enemy-health:not(.enemy-shield){outline:2px solid #f4ce79;outline-offset:2px;box-shadow:0 0 13px #efbd5d66}
 .enemy-label:hover>.enemy-health:not(.enemy-shield){filter:brightness(1.2)}
 @media(max-width:600px){.enemy-label .target-mark{width:12px;font-size:14px}.enemy-label .enemy-select{gap:3px;min-height:21px}}
+
+/* Account access on the start screen. */
+.start-topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.start-account{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:7px 12px;font:500 13px/1.4 var(--sans);min-width:0}
+.start-account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(22vw,180px);color:#e2cfa7}
+.start-account button,.start-account-gate button{font-size:13px;white-space:nowrap}
+.start-account .secondary-button{padding:7px 12px}
+.start-account-gate{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+.start-account-gate .start-network-note{margin:0}
+.start-account-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.auth-dialog{width:min(440px,calc(100% - 32px));max-height:90dvh;padding:28px;margin:auto;overflow:auto;border:1px solid #9f8b60;border-radius:8px;background:linear-gradient(140deg,#283531,#152328);box-shadow:0 20px 100px #0009;color:#f1e4ca}
+.auth-dialog::backdrop{background:#081218c9;backdrop-filter:blur(6px)}
+.auth-dialog h2{font:700 26px/1.3 var(--serif);margin:0 42px 22px 0;color:#f4dfb5}
+.auth-dialog form{display:grid;gap:8px}
+.auth-dialog .field{margin:0}
+.auth-dialog [hidden]{display:none}
+.auth-dialog small{font:400 12px/1.5 var(--sans);color:#bec5b8;margin-bottom:6px}
+.auth-dialog .form-error{margin:1px 0}
+.auth-dialog #auth-submit{margin-top:6px;justify-content:center}
+.auth-dialog #auth-switch{display:block;margin:15px auto 0}
+.auth-dialog input{font-size:16px}
+.auth-dialog button:focus-visible,.start-account button:focus-visible{outline:2px solid #edd18e;outline-offset:3px}
