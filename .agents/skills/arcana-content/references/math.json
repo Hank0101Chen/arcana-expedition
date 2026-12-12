@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "title": "數學小隊 · 分數與折扣",
+  "repeat": true,
+  "cards": {
+    "strike": {
+      "name": "分數斬擊",
+      "topic": "數感"
+    },
+    "guard": {
+      "name": "折扣護盾",
+      "topic": "生活數學"
+    },
+    "sort": {
+      "name": "數線連擊",
+      "topic": "數感"
+    }
+  },
+  "questions": [
+    {
+      "id": "math-01",
+      "topic": "數感",
+      "kind": "choice",
+      "difficulty": 1,
+      "question": "下列哪個分數等於 0.5？",
+      "options": [
+        "1/5",
+        "1/2",
+        "2/5",
+        "5/1"
+      ],
+      "answer": 1,
+      "hint": "小數點後一位代表十分之幾。",
+      "explanation": "0.5 是 5/10，分子與分母同除以 5，得到 1/2。"
+    },
+    {
+      "id": "math-02",
+      "topic": "生活數學",
+      "kind": "boolean",
+      "difficulty": 1,
+      "question": "一公尺的緞帶分成四等份，每份長 25 公分。",
+      "options": [
+        "正確",
+        "錯誤"
+      ],
+      "answer": 0,
+      "hint": "一公尺有幾公分？",
+      "explanation": "1 公尺是 100 公分，100 ÷ 4 = 25，所以每份是 25 公分。"
+    },
+    {
+      "id": "math-03",
+      "topic": "數感",
+      "kind": "order",
+      "difficulty": 2,
+      "question": "將下列數值由小排到大。",
+      "options": [
+        "0.6",
+        "1/4",
+        "3/4",
+        "0.5"
+      ],
+      "answer": [
+        1,
+        3,
+        0,
+        2
+      ],
+      "hint": "先把每個分數換成小數。",
+      "explanation": "1/4 = 0.25，3/4 = 0.75。由小到大是 0.25、0.5、0.6、0.75。"
+    },
+    {
+      "id": "math-04",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 2,
+      "question": "原價 80 元的筆記本打七五折後要付幾元？",
+      "options": [],
+      "answer": 60,
+      "hint": "七五折表示付原價的 75%。",
+      "explanation": "80 × 0.75 = 60，折掉的 20 元是省下來的金額。"
+    },
+    {
+      "id": "math-05",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 100 元，打 8 折後另收 5 元運費。總共付幾元？",
+      "options": [],
+      "answer": 85,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 100 × 8/10 = 80 元，加上運費後是 85 元。"
+    },
+    {
+      "id": "math-06",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 250 元，打 6 折後另收 20 元運費。總共付幾元？",
+      "options": [],
+      "answer": 170,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 250 × 6/10 = 150 元，加上運費後是 170 元。"
+    },
+    {
+      "id": "math-07",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 180 元，打 9 折後另收 12 元運費。總共付幾元？",
+      "options": [],
+      "answer": 174,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 180 × 9/10 = 162 元，加上運費後是 174 元。"
+    },
+    {
+      "id": "math-08",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 360 元，打 7 折後另收 8 元運費。總共付幾元？",
+      "options": [],
+      "answer": 260,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 360 × 7/10 = 252 元，加上運費後是 260 元。"
+    },
+    {
+      "id": "math-09",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 120 元，打 5 折後另收 6 元運費。總共付幾元？",
+      "options": [],
+      "answer": 66,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 120 × 5/10 = 60 元，加上運費後是 66 元。"
+    },
+    {
+      "id": "math-10",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 450 元，打 8 折後另收 15 元運費。總共付幾元？",
+      "options": [],
+      "answer": 375,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 450 × 8/10 = 360 元，加上運費後是 375 元。"
+    },
+    {
+      "id": "math-11",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 230 元，打 9 折後另收 20 元運費。總共付幾元？",
+      "options": [],
+      "answer": 227,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 230 × 9/10 = 207 元，加上運費後是 227 元。"
+    },
+    {
+      "id": "math-12",
+      "topic": "生活數學",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "書包定價 500 元，打 6 折後另收 35 元運費。總共付幾元？",
+      "options": [],
+      "answer": 335,
+      "hint": "只有商品打折，運費另外計算。",
+      "explanation": "折後售價為 500 × 6/10 = 300 元，加上運費後是 335 元。"
+    },
+    {
+      "id": "math-13",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 24 顆球，取出其中的 1/3，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 18,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 24 × 1/3 = 8 顆，所以盒中有 24 − 8 + 2 = 18 顆。"
+    },
+    {
+      "id": "math-14",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 30 顆球，取出其中的 2/5，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 20,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 30 × 2/5 = 12 顆，所以盒中有 30 − 12 + 2 = 20 顆。"
+    },
+    {
+      "id": "math-15",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 36 顆球，取出其中的 1/2，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 20,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 36 × 1/2 = 18 顆，所以盒中有 36 − 18 + 2 = 20 顆。"
+    },
+    {
+      "id": "math-16",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 48 顆球，取出其中的 3/4，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 14,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 48 × 3/4 = 36 顆，所以盒中有 48 − 36 + 2 = 14 顆。"
+    },
+    {
+      "id": "math-17",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 40 顆球，取出其中的 1/5，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 34,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 40 × 1/5 = 8 顆，所以盒中有 40 − 8 + 2 = 34 顆。"
+    },
+    {
+      "id": "math-18",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 64 顆球，取出其中的 3/8，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 42,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 64 × 3/8 = 24 顆，所以盒中有 64 − 24 + 2 = 42 顆。"
+    },
+    {
+      "id": "math-19",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 56 顆球，取出其中的 2/7，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 42,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 56 × 2/7 = 16 顆，所以盒中有 56 − 16 + 2 = 42 顆。"
+    },
+    {
+      "id": "math-20",
+      "topic": "數感",
+      "kind": "numeric",
+      "difficulty": 3,
+      "question": "盒子裡有 90 顆球，取出其中的 2/3，再放回 2 顆。現在盒內有幾顆球？",
+      "options": [],
+      "answer": 32,
+      "hint": "先算取出的數量，再分別處理取出和放回。",
+      "explanation": "取出 90 × 2/3 = 60 顆，所以盒中有 90 − 60 + 2 = 32 顆。"
+    }
+  ]
+}

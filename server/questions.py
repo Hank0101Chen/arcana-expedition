@@ -1,4 +1,5 @@
 """Question selection and grading, mirrored by dist/questions.js."""
+from collections import Counter
 import math
 import re
 
@@ -15,10 +16,15 @@ def correct_answer(q,value):
     return float(value)==q['answer'] if kind(q)=='numeric' else value==q['answer']
 
 def question_pool(data,state,topic,difficulty):
-    excluded=set(state['seen'])|{p['question']['id'] for p in state['pendingByPlayer'] if p}
+    reserved = {p['question']['id'] for p in state['pendingByPlayer'] if p}
     for player in state.get('players', []):
-        excluded.update(player.get('boundQuestions', []))
-    unseen=[q for q in data['questions'] if q['id'] not in excluded and q['difficulty']>=difficulty]
+        reserved.update(player.get('boundQuestions', []))
+    counts = Counter(state['seen'])
+    eligible = [q for q in data['questions'] if q['id'] not in reserved and q['difficulty'] >= difficulty]
+    minimum = 0
+    if data.get('lesson', {}).get('repeat') and eligible:
+        minimum = min(counts[q['id']] for q in eligible)
+    unseen = [q for q in eligible if counts[q['id']] == minimum]
     for same_topic in [True,False]:
         for tier in range(difficulty,4):
             pool=[q for q in unseen if (q['topic']==topic)==same_topic and q['difficulty']==tier]

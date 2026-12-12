@@ -17,7 +17,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from accounts import AccountError, Accounts, SESSION_SECONDS
-from engine import Game, RuleError
+from engine import DATA, Game, RuleError
+import content
 from security import CONTENT_TYPES, SECURITY_HEADERS, canonical_origin, request_origin, static_file
 
 ROOT = Path(__file__).parents[1] / 'dist'
@@ -253,6 +254,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path.startswith('/api/') and not self.browser_context_allowed():
             return
+        if path == '/data.json':
+            return self.send_json(DATA)
         if path == '/api/health':
             return self.send_json({'service': 'arcana', 'version': 2, 'features': 8})
         if path.startswith('/api/'):
@@ -303,6 +306,8 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise RuleError('請求格式錯誤')
             path = urlsplit(self.path).path
+            if path.startswith('/api/rooms') and payload.get('lessonId', 'default') != DATA.get('lesson', {}).get('id', 'default'):
+                return self.send_json({'error': '教材已切換，請重新整理網頁後再進入房間。'}, 409)
             if path.startswith('/api/auth/'):
                 return self.account_operation(path, payload)
             if path == '/api/rooms':
@@ -400,7 +405,22 @@ def main():
                         help='SQLite file for accounts, outside the public assets directory')
     parser.add_argument('--cloudflare-proxy', action='store_true',
                         help='Use Cloudflare client addresses for login throttling behind a loopback Tunnel')
+    parser.add_argument('--content', type=Path, help='啟動單一獨立教材，優先於本機設定')
+    parser.add_argument('--builtin-content', action='store_true', help='使用內建教材')
     args = parser.parse_args()
+    if args.content and args.builtin_content:
+        parser.error('請選擇一種教材來源')
+    try:
+        if args.content:
+            pack = content.read(args.content)
+            content.check(isinstance(pack, dict), '請提供有效的教材物件')
+        else:
+            pack = None if args.builtin_content else content.settings()['current']
+        loaded = content.compile_pack(pack)
+    except (ValueError, OSError, RecursionError) as exc:
+        parser.error(str(exc))
+    DATA.clear()
+    DATA.update(loaded)
     if any(canonical_origin(origin) is None for origin in args.public_origin):
         parser.error('--public-origin 必須是完整的 http(s) 來源，不包含路徑或結尾斜線')
     if args.cloudflare_proxy and args.host != '127.0.0.1':

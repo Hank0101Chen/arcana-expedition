@@ -18,9 +18,14 @@ export function answerText(q,value=q.answer){
   return q.options[value];
 }
 export function questionPool(data,state,topic,difficulty){
-  const excluded=new Set([...state.seen,...state.pendingByPlayer.filter(Boolean).map(p=>p.question.id)]);
+  const excluded=new Set(state.pendingByPlayer.filter(Boolean).map(p=>p.question.id));
   for(const player of state.players??[])for(const id of player.boundQuestions??[])if(id)excluded.add(id);
-  const unseen=data.questions.filter(q=>!excluded.has(q.id)&&q.difficulty>=difficulty);
+  const counts=new Map();
+  for(const id of state.seen)counts.set(id,(counts.get(id)??0)+1);
+  const eligible=data.questions.filter(q=>!excluded.has(q.id)&&q.difficulty>=difficulty);
+  const uses=q=>counts.get(q.id)??0;
+  const minimum=data.lesson?.repeat&&eligible.length?Math.min(...eligible.map(uses)):0;
+  const unseen=eligible.filter(q=>uses(q)===minimum);
   // Keep the minimum difficulty; exhaust the card's subject before crossing subjects.
   for(const sameTopic of [true,false])for(let tier=difficulty;tier<=3;tier++){
     const pool=unseen.filter(q=>(q.topic===topic)===sameTopic&&q.difficulty===tier);

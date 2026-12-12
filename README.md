@@ -35,6 +35,33 @@ python3 server/server.py --host 127.0.0.1 --port 4173 --public-origin https://ga
 
 回應加入 CSP、禁止嵌入、nosniff、同來源資源限制與不傳送 Referrer 等標頭。CSP 只允許同來源腳本和固定 import map 的 SHA-256，不允許任意 inline script、eval 或向其他 HTTP 主機發送 fetch；Google Fonts 僅獲准載入字型及樣式。import map 有異動時，必須同步更新 CSP hash，`test_security.py` 會檢查一致性。這些措施不取代 OS／Python 更新或主機隔離，也不能由一次檢查推斷過去從未發生外洩。
 
+## 用 AI 自訂題庫與卡名
+
+在 Codex 開啟遊戲根目錄，使用專案附的 [arcana-content 技能](.agents/skills/arcana-content/SKILL.md)。例如輸入這段話。
+
+> $arcana-content 幫我做國中英文過去式練習，出 60 題，附繁體中文詳解，題目用完可以複習。把所有卡名改成英文冒險主題。先讓我看題目和改名前後的差別。
+
+可只換題庫、只改部分卡名，或兩者一起換。戰鬥數值不變。也可以用其他 AI 依[教材格式](.agents/skills/arcana-content/references/format.md)產生 JSON。遊戲不需要 AI 金鑰。先試玩附贈的 20 題數學教材，以下指令不更改預設設定。
+
+```sh
+PACK=.agents/skills/arcana-content/references/math.json
+python3 server/content.py preview "$PACK" --replace
+python3 server/server.py --port 4199 --content "$PACK"
+```
+
+開啟 http://localhost:4199/ 。結束試玩後按 Ctrl+C。要長期使用時，站主可在本機執行以下指令，將路徑換成自己的教材檔。
+
+```sh
+python3 server/content.py apply "$PACK" --replace
+python3 server/content.py status
+python3 server/content.py export my-course.json
+```
+
+- `--replace` 從內建內容開始。省略時合併到目前設定，提供 questions 就會換掉整份題庫。用 `python3 server/content.py cards` 查卡牌 ID。
+- `python3 server/content.py restore` 切回上一版，`python3 server/content.py reset` 回到內建資工題庫。變更後重啟 Python 服務並重新整理網頁，重啟會結束雙人房間。單人存檔和學習紀錄依內容版本分開。
+- 每個 Python 服務共用一套教材。啟動參數 `--content FILE` 或 `--builtin-content` 優先於本機設定。只提供靜態檔案的站台不會讀取本機設定。
+- 設定預設存於 `.arcana-data/lessons.json`，可用 `ARCANA_CONTENT_DIR` 指定 dist 之外的目錄。管理指令和伺服器請使用同一目錄。教材和解答會傳給瀏覽器，只放可公開的內容。分享時只提供匯出的教材檔，勿分享帳號資料庫。
+
 ## 戰鬥與分支路線
 
 每場戰鬥勝利後，從兩條隨機路線中選一條，接著可以向行商買牌、移除卡牌或強化同名攻防牌，最後領取或略過免費卡牌。雙人各投一票，平票時由 1P、2P 輪流決定。選擇菁英伏擊後，下一戰首名敵人生命提高 20%，勝利可取得每回合自動加盾的遺物。行商預留可能的路費，再以剩餘金幣平均分配當站每人可用額度。

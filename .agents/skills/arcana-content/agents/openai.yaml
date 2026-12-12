@@ -1,0 +1,4 @@
+interface:
+  display_name: "知識遠征教材設計"
+  short_description: "為自架知識遠征設計主題題庫、卡牌名稱與詳解，驗證並切換教材"
+  default_prompt: "請用 $arcana-content 將我的知識遠征改成國中英文單字練習，搭配新的卡牌名稱，先讓我預覽。"

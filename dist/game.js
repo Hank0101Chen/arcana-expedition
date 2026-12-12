@@ -1,7 +1,7 @@
 import {roleIds,makePlayer,makeFormation,partnerActor} from './party.js?v=20261213-routes1';
 import {upgradeBonus,attackValue,questionDifficulty,HAND_LIMIT} from './rules.js?v=20261213-routes1';
 import {captureVisual,enemyIntent,splitDamage} from './presentation-state.js?v=20261213-routes1';
-import {questionPool,validAnswer,correctAnswer,useTalent} from './questions.js?v=20261213-routes1';
+import {questionPool,validAnswer,correctAnswer,useTalent} from './questions.js?v=lesson1';
 export function createGame(data) {
   const shuffle=a=>{const result=[...a];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;};
   let state;
@@ -200,7 +200,8 @@ export function createGame(data) {
     if(state.mode!=='solo'||state.players.length!==1)throw Error('請透過房間重新連線');
     roleIds(data,'solo',state.players.map(p=>p.roleId));
     state.enemy=state.enemies[0];state.players.forEach(p=>{p.exhausted??=[];for(const [key,value] of Object.entries(freshPowers()))p[key]??=value;});
-    state.seen=[...new Set([...(state.seen??[]),...(state.history??[]).map(h=>h.id)])];
+    if(!data.lesson?.repeat)state.seen=[...new Set([...(state.seen??[]),...(state.history??[]).map(h=>h.id)])];
+    state.seen??=[];
     state.players.forEach(p=>p.talentUsed??=false);state.features=6;return state;
   }
   return {start,apply,get state(){return state;},restore};
