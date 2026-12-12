@@ -12,9 +12,12 @@ HAND_LIMIT = 8
 def powers():
     return dict(armor=0, strength=0, dexterity=0, fortify=0, nextEnergy=0, drawPower=0)
 
+def upgrade_bonus(card, player):
+    return 3 if card['name'] in player.get('upgrades', []) else 0
+
 def attack_value(card, player, enemy):
     value = min(32, card['value'] + player['shield'] // 2) if card.get('shieldScale') else card['value']
-    value += player.get('strength', 0)
+    value += player.get('strength', 0) + upgrade_bonus(card, player)
     return value * 3 // 2 if enemy.get('vulnerable', 0) > 0 else value
 
 def question_difficulty(card, player, enemy):
@@ -26,12 +29,18 @@ def enemy_intent(enemy, round_number=1):
     cycle = enemy.get('cycle', ['attack']*3)
     step = (round_number-1+enemy.get('cycleOffset', 0)) % len(cycle)
     kind = cycle[step]
+    coop = enemy.get('partySize') == 2
+    if coop and kind != 'attack' and (round_number == 1 or (round_number - enemy['slot'] + 2) % 4 == 0):
+        kind = 'attack'
     if kind != 'attack':
         return dict(kind=kind,name='架起防線' if kind=='guard' else '蓄勢待發',style='support',clip='Spellcast_Raise',hits=0,damage=0,value=enemy['guard'] if kind=='guard' else enemy.get('chargeGain',2),cycleStep=step+1,cycleLength=len(cycle))
     move = copy.deepcopy(moves[(round_number-1)%len(moves)])
     pressure=min(enemy.get('pressureCap',0),max(0,round_number-enemy.get('pressureAfter',0))*enemy.get('pressureStep',0))
     raw = enemy['damage']+enemy.get('charge',0)+pressure
-    move.update(pressure=pressure,kind='attack',damage=raw*3//4 if enemy['weak'] else raw,target=enemy.get('attackTarget','single'),targetActor=(round_number-1+enemy.get('slot',0))%enemy.get('partySize',2),cycleStep=step+1,cycleLength=len(cycle))
+    sweep = coop and (round_number - enemy['slot'] + 2) % 4 == 0
+    if sweep and enemy.get('attackTarget') != 'all':
+        raw = (raw + 1) // 2
+    move.update(pressure=pressure,kind='attack',damage=raw*3//4 if enemy['weak'] else raw,target='all' if sweep else enemy.get('attackTarget','single'),targetActor=(round_number-1+enemy.get('slot',0))%enemy.get('partySize',2),cycleStep=step+1,cycleLength=len(cycle))
     return move
 
 def capture_visual(state):
@@ -98,8 +107,9 @@ class Game:
         self.state['events'].append(dict(event, id=self.state['eventSeq'], stage=self.state['stage']))
         self.state['events'] = self.state['events'][-128:]
 
-    def public(self):
-        state = copy.deepcopy(self.state)
+    def public(self, after=0):
+        events = [e for e in self.state['events'] if e['id'] > after]
+        state = copy.deepcopy(dict(self.state, events=events))
         for pending in [state.get('pending'),*state['pendingByPlayer']]:
             if pending:
                 for key in ['answer','explanation','steps','pitfall','hint']:pending['question'].pop(key,None)
@@ -128,12 +138,21 @@ class Game:
         s = self.state
         if any(e['hp']>0 for e in s['enemies']): return False
         s['pendingByPlayer']=[None]*len(s['players']);s['pending']=None
+        if s.get('route') == 'elite':
+            s['relics'] = s.get('relics', 0) + 1
         s['coins'] += s['enemy'].get('rewardCoins', 30)
         if s['stage'] == len(DATA['enemies'])-1:
             s['phase'] = 'won'
             self.log('第四層 Boss 倒下了！你們完成了四層遠征。')
         else:
             s['phase'], s['rewardPicks'] = 'reward', {}
+            routes = [key for key in DATA['routes'] if key != 'market' or s['coins'] >= 30]
+            if s['stage'] == len(DATA['enemies'])-2:
+                routes.remove('elite')
+            s['branches'] = random.sample(routes, 2)
+            s['votes'] = {}
+            s['purchases'] = {}
+            s['allowance'] = (s['coins'] - (30 if 'market' in s['branches'] else 0)) // len(s['players'])
             pool = [id for id,c in DATA['cards'].items() if c.get('minFloor',1) <= s['enemy']['floor']]
             attack = random.choice([id for id in pool if DATA['cards'][id]['type'] == 'attack'])
             utility = random.choice([id for id in pool if DATA['cards'][id]['type'] != 'attack'])
@@ -185,7 +204,7 @@ class Game:
             if any(gains.values()):self.emit(dict(kind='turnstart',type='power' if gains['shield'] else 'energy' if gains['energy'] else 'draw',actor=actor,value=gains['shield'] or gains['energy'] or gains['draw'],gains=gains,visualBefore=before,visualAfter=capture_visual(s)))
         self.log('隊伍回合開始，兩位隊員可同時行動。' if s['mode']=='coop' else f'輪到{s["players"][0]["name"]}行動。')
 
-    def apply(self, actor, action):
+    def apply(self, actor, action, *, snapshot=True):
         if type(actor) is not int or not 0<=actor<len(self.state['players']): raise RuleError('無效的玩家')
         if not isinstance(action, dict): raise RuleError('操作格式錯誤')
         s, p = self.state, self.state['players'][actor]
@@ -204,8 +223,17 @@ class Game:
             if p['energy'] < card['cost']: raise RuleError('能量不足，試試其他卡牌')
             difficulty = question_difficulty(card,p,enemy)
             pool = question_pool(DATA,s,card['topic'],difficulty)
-            if not pool: raise RuleError('本趟遠征可用的未答題目已用完；不會重出已答題目，卡牌與能量未消耗。可在圖鑑複習，或展開新遠征。')
-            q=copy.deepcopy(random.choice(pool))
+            bound = p.get('boundQuestions', [])
+            if not pool and (index >= len(bound) or not bound[index]):
+                raise RuleError('本趟遠征可用的未答題目已用完；不會重出已答題目，卡牌與能量未消耗。可在圖鑑複習，或展開新遠征。')
+            bound = p.setdefault('boundQuestions', [])
+            while len(bound) <= index:
+                bound.append(None)
+            if bound[index]:
+                q = copy.deepcopy(next(q for q in DATA['questions'] if q['id'] == bound[index]))
+            else:
+                q = copy.deepcopy(random.choice(pool))
+                bound[index] = q['id']
             pending=dict(id=secrets.token_hex(12),actor=actor,targetId=enemy['id'],index=index,cardId=card_id,question=q,difficulty=q['difficulty'],eliminated=[])
             s['pendingByPlayer'][actor]=pending;s['pending']=pending
             s['resultsByPlayer'][actor]=None;s['result']=None
@@ -233,10 +261,12 @@ class Game:
             before=capture_visual(s)
             half = lambda n: n if correct else n//2
             value, effect = half(card['value']), ''
+            if pending['index'] < len(p.get('boundQuestions', [])):
+                p['boundQuestions'].pop(pending['index'])
             p['energy'] -= card['cost'];p['hand'].pop(pending['index'])
             if card.get('exhaust'): p['exhausted'].append(card_id)
             s['total'] += 1;s['correct'] += int(correct);s['seen'].append(q['id'])
-            s['history'].insert(0, dict(id=q['id'], correct=correct, choice=answer))
+            s['history'].insert(0, dict(id=q['id'], actor=actor, correct=correct, choice=answer))
             s['combo'] = s['combo']+1 if correct else 0
             bonus = 6 if correct and s['combo']%3 == 0 else 0
             if bonus:
@@ -251,9 +281,9 @@ class Game:
                 if card.get('healBonus'):
                     heal = half(card['healBonus']);p['hp'] = min(p['maxHp'],p['hp']+heal);effect += f'，自己恢復 {heal} 點生命'
             elif card_type == 'shield':
-                value = half(card['value']+p['dexterity']);p['shield'] += value;effect = f'獲得 {value} 點護盾'
+                value = half(card['value']+p['dexterity']+upgrade_bonus(card,p));p['shield'] += value;effect = f'獲得 {value} 點護盾'
             elif card_type == 'teamshield':
-                value = half(card['value']+p['dexterity'])
+                value = half(card['value']+p['dexterity']+upgrade_bonus(card,p))
                 for x in s['players']: x['shield'] += value
                 effect = f'全隊各獲得 {value} 點護盾'
             elif card_type == 'heal':
@@ -290,6 +320,14 @@ class Game:
             elif card_type == 'momentum':
                 p['drawPower'] += value;effect = f'能力生效：你的回合開始時，額外抽 {p["drawPower"]} 張牌'
             else: raise RuleError('未知卡牌效果')
+            if correct and len(s['players']) == 2:
+                key = f"{s['stage']}:{s['round']}"
+                if p.get('linkedRound') != key:
+                    p['linkedRound'] = key
+                    if all(player.get('linkedRound') == key for player in s['players']):
+                        for player in s['players']:
+                            player['shield'] += 1
+                        effect += '，雙核共鳴使全隊各獲得 1 點護盾'
             if card.get('exhaust'): effect += '；消耗（下場戰鬥恢復）'
             else: p['discard'].append(card_id)
             if len(s['players'])==1:effect=effect.replace('全隊各','自己').replace('全隊','自己')
@@ -303,19 +341,78 @@ class Game:
             self.victory()
         elif kind == 'end':
             self.require_turn(actor)
-            p['discard'].extend(p['hand']);p['hand']=[];s['ready'][actor]=True
+            p['boundQuestions']=[];p['discard'].extend(p['hand']);p['hand']=[];s['ready'][actor]=True
             if all(s['ready']):self.enemy_phase()
+        elif kind == 'shop':
+            if s['phase'] != 'reward' or str(actor) in s['rewardPicks'] or str(actor) in s.get('purchases', {}):
+                raise RuleError('本次交易已結束')
+            service, item = action.get('service'), action.get('item')
+            prices = {'remove': 15, 'upgrade': 25, 'buy': 30}
+            if not isinstance(service, str) or service not in prices or prices[service] > s.get('allowance', 0):
+                raise RuleError('可用金幣不足')
+            if not isinstance(item, str) or item not in DATA['cards']:
+                raise RuleError('請選擇有效卡牌')
+            card = DATA['cards'][item]
+            if service == 'buy':
+                if item not in s['rewardChoices']:
+                    raise RuleError('本次沒有這張卡牌')
+                p['deck'].append(item)
+            elif item not in p['deck']:
+                raise RuleError('這張卡牌不在牌組內')
+            elif service == 'remove':
+                if len(p['deck']) <= 6 or (card['type']=='attack' and sum(DATA['cards'][i]['type']=='attack' for i in p['deck']) <= 1):
+                    raise RuleError('至少保留六張牌與一張攻擊牌')
+                p['deck'].remove(item)
+            else:
+                if card['type'] not in ('attack','shield','teamshield') or card['name'] in p.get('upgrades', []):
+                    raise RuleError('這張牌無法再強化')
+                p.setdefault('upgrades', []).append(card['name'])
+            s['coins'] -= prices[service]
+            s['purchases'][str(actor)] = dict(service=service, item=item)
         elif kind == 'reward':
             if s['phase']!='reward' or str(actor) in s['rewardPicks']: raise RuleError('目前無法選擇獎勵')
             card_id=action.get('cardId')
-            if card_id not in s['rewardChoices']:raise RuleError('無效的獎勵')
-            p['deck'].append(card_id);s['rewardPicks'][str(actor)]=card_id
+            route = action.get('route')
+            if route is not None and route not in s.get('branches', []):
+                raise RuleError('請重新選擇路線')
+            if card_id != 'skip' and card_id not in s['rewardChoices']:raise RuleError('無效的獎勵')
+            if route:
+                s['votes'][str(actor)] = route
+            if card_id != 'skip':
+                p['deck'].append(card_id)
+            s['rewardPicks'][str(actor)] = card_id
             if len(s['rewardPicks'])==len(s['players']):
                 rest=s['enemy'].get('rest',8);s['stage']+=1;s.update(round=1,active=0,phase='battle',combo=0,result=None,ready=[False]*len(s['players']),pending=None,pendingByPlayer=[None]*len(s['players']),resultsByPlayer=[None]*len(s['players']));self.set_enemy()
                 for x in s['players']:
                     x.update(**powers(),talentUsed=False,hp=min(x['maxHp'],x['hp']+rest),shield=0,energy=3,draw=random.sample(x['deck'],len(x['deck'])),hand=[],discard=[],exhausted=[])
                     self.draw(x,5)
+                votes = s.get('votes', {})
+                route = votes.get(str((s['stage']-1) % len(s['players']))) or next(iter(votes.values()), None)
+                s['route'] = route
+                s.setdefault('path', []).append(route)
+                if route == 'market':
+                    s['coins'] -= 30
+                if route == 'elite':
+                    leader = s['enemy']
+                    leader['hp'] = leader['maxHp'] = (leader['hp'] * 6 + 4) // 5
+                for player in s['players']:
+                    player['boundQuestions'] = []
+                    player['armor'] = s.get('relics', 0)
+                    if route == 'spring':
+                        player['hp'] = min(player['maxHp'], player['hp'] + 5)
+                    elif route == 'market':
+                        player['maxHp'] += 3
+                        player['hp'] += 3
+                    elif route == 'forge':
+                        player['strength'] += 2
+                    elif route == 'ward':
+                        player['shield'] += 9
+                    elif route == 'arcane':
+                        player['energy'] += 1
+                if route:
+                    self.log('途經' + DATA['routes'][route][0])
                 self.log(f'休息後每位隊員恢復 {rest} 點生命。第 {s["enemy"]["floor"]} 層 · 第 {s["enemy"]["encounter"]} 戰。')
         else:raise RuleError('無效的操作')
         s['revision']+=1
-        return self.public()
+        if snapshot:
+            return self.public()

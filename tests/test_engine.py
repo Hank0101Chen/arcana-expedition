@@ -14,6 +14,44 @@ class GameTests(unittest.TestCase):
     def answer(self,actor=0,correct=True):
         p=self.s['pendingByPlayer'][actor]
         return self.g.apply(actor,dict(type='answer',pendingId=p['id'],answer=test_answer(p['question'],correct)))
+    def test_bound_question_tracks_hand_and_reserves_for_partner(self):
+        first = self.prepare(index=1)
+        self.g.apply(0, dict(type='cancel', pendingId=first['id']))
+        self.assertNotEqual(self.prepare(1)['question']['id'], first['question']['id'])
+        self.prepare()
+        self.answer()
+        again = self.prepare()
+        self.assertEqual(first['question']['id'], again['question']['id'])
+        self.assertNotEqual(first['id'], again['id'])
+
+    def test_shop_spending_is_per_seat_and_upgrade_survives_stage(self):
+        for enemy in self.s['enemies']:
+            enemy['hp'] = 0
+        self.s['coins'] = 100
+        self.g.victory()
+        balance = self.s['coins']
+        item = self.s['players'][0]['deck'][0]
+        purchase = dict(type='shop', service='upgrade', item=item)
+        self.g.apply(0, purchase)
+        with self.assertRaises(RuleError):
+            self.g.apply(0, purchase)
+        self.assertEqual(self.s['coins'], balance-25)
+        for actor in [0,1]:
+            self.g.apply(actor, dict(type='reward', cardId='skip', route=self.s['branches'][0]))
+        self.assertIn(DATA['cards'][item]['name'], self.s['players'][0]['upgrades'])
+
+    def test_branch_vote_is_independent_of_submission_order(self):
+        for enemy in self.s['enemies']:
+            enemy['hp'] = 0
+        self.g.victory()
+        self.s['branches'] = ['ward', 'forge']
+        with self.assertRaises(RuleError):
+            self.g.apply(1, dict(type='reward', cardId='skip', route='elite'))
+        self.g.apply(1, dict(type='reward', cardId='skip', route='forge'))
+        self.g.apply(0, dict(type='reward', cardId='skip', route='ward'))
+        self.assertEqual(self.s['path'], ['ward'])
+        self.assertEqual([p['shield'] for p in self.s['players']], [9,9])
+
     def test_parallel_questions_and_independent_results(self):
         a=self.prepare(0);b=self.prepare(1)
         self.assertNotEqual(a['id'],b['id']);self.assertEqual(self.s['enemy']['hp'],50)

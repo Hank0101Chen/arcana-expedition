@@ -159,7 +159,7 @@
 .hand-open #hand .card+.card{margin-left:calc(-1 * var(--card-overlap,8px))}
 .hand-open .hand-pagination{display:none}.hand-open .hand-caption{justify-content:space-between}.hand-open .hand-heading{padding-bottom:8px;margin-bottom:0}
 .hand-open #hand .card:hover:not(:disabled)>.card-face,.hand-open #hand .card:focus-visible>.card-face{transform:translateY(-38px) rotate(calc(-1 * var(--card-angle,0deg))) scale(1.06)}
-.hand-opening #hand{pointer-events:none}.hand-opening #hand .card-face{animation:deal-from-hand .52s cubic-bezier(.18,.74,.25,1) backwards;animation-delay:var(--deal-delay,0s)}
+.hand-opening #hand{pointer-events:none}.hand-opening #hand .card-face{animation:deal-from-hand .24s cubic-bezier(.18,.74,.25,1) backwards;animation-delay:var(--deal-delay,0s)}
 @keyframes deal-from-hand{from{opacity:0;transform:translate(var(--deal-x,-220px),var(--deal-y,-80px)) rotate(-35deg) scale(.12)}45%{opacity:1}to{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}}
 .hand-view .character-label:not(.is-hand-owner){visibility:hidden}.hand-view .character-label.is-hand-owner{left:24px!important;top:auto!important;bottom:140px!important;transform:none!important;width:155px}
 .hand-view .location-hud,.hand-view .combo-hud,.hand-view .battle-journal{opacity:.35;pointer-events:none}
@@ -243,3 +243,34 @@
 .auth-dialog #auth-switch{display:block;margin:15px auto 0}
 .auth-dialog input{font-size:16px}
 .auth-dialog button:focus-visible,.start-account button:focus-visible{outline:2px solid #edd18e;outline-offset:3px}
+
+/* The route fork joins again at the next encounter. */
+.route-map { text-align:center; margin:22px 0; color:#edd59e }
+.route-map>span { display:inline-block; padding:6px 16px; border:1px solid #ceb07366; border-radius:18px; background:#172a28 }
+.route-fork { display:grid; grid-template-columns:1fr 1fr; gap:14px; position:relative; margin:24px 0 }
+.route-fork::before,.route-fork::after { content:""; position:absolute; left:25%; width:50%; height:15px; border:1px solid #c8b27b; pointer-events:none }
+.route-fork::before { top:-16px; border-bottom:0; border-radius:10px 10px 0 0 }
+.route-fork::after { bottom:-16px; border-top:0; border-radius:0 0 10px 10px }
+.route-fork button { display:flex; align-items:center; flex-direction:column; gap:10px; color:#f5dfa6; padding:20px 12px; border:1px solid #bfa57188; background:linear-gradient(145deg,#364a3f,#172d2a); border-radius:10px }
+.route-fork button:hover,.route-fork button:focus-visible { border-color:#ffdf8a; background:#415642 }
+.route-fork button[data-route=elite] { background:linear-gradient(145deg,#603b34,#312026) }
+.route-fork svg { width:34px;height:34px }
+.route-fork strong { font:700 19px var(--serif) }
+.route-fork small { color:#e2e1ce; line-height:1.65 }
+.route-fork b { font-size:12px; color:#91eac8 }
+.start-shell .start-resume { color:#ffdfa1; font-size:16px; padding:12px; border:1px solid #bb995c; border-radius:6px }
+@media(max-width:800px) {
+  .hand-open .action-menu { bottom:116px; --card-height:clamp(157px,24vh,210px) }
+  .hand-view .character-label.is-hand-owner { top:auto!important; bottom:auto!important; top:55px!important; left:50%!important; transform:translateX(-50%)!important; width:124px }
+  .hand-view .turn-order,.hand-view .combo-hud,.hand-view .battle-journal { visibility:hidden }
+  .hand-open .hand-close { position:absolute; bottom:0; right:0; margin:0; z-index:4 }
+  .hand-open .hand-caption .key-hint { display:none }
+  .hand-open .hand-caption { min-height:27px }
+  .hand-open #hand .card:hover:not(:disabled)>.card-face { transform:translateY(-12px) }
+}
+
+.trail-shop { margin:16px 0; padding:14px; color:#f0d497; background:#101f20; border:1px solid #af945d77; border-radius:8px }
+.trail-shop summary { cursor:pointer; font-weight:600 }
+.trail-shop>div { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:9px 0; flex-wrap:wrap }
+.trail-shop select { background:#263937; color:#f7e7c4; border:1px solid #bfad79; padding:9px; border-radius:5px; font-size:15px }
+.trail-shop button:disabled { opacity:.55 }

@@ -1,7 +1,7 @@
-import {roleIds,makePlayer,makeFormation,partnerActor} from './party.js?v=20261024-coop-hand2';
-import {attackValue,questionDifficulty,HAND_LIMIT} from './rules.js?v=20261024-coop-hand2';
-import {captureVisual,enemyIntent,splitDamage} from './presentation-state.js?v=20261024-coop-hand2';
-import {questionPool,validAnswer,correctAnswer,useTalent} from './questions.js?v=20261024-coop-hand2';
+import {roleIds,makePlayer,makeFormation,partnerActor} from './party.js?v=20261213-routes1';
+import {upgradeBonus,attackValue,questionDifficulty,HAND_LIMIT} from './rules.js?v=20261213-routes1';
+import {captureVisual,enemyIntent,splitDamage} from './presentation-state.js?v=20261213-routes1';
+import {questionPool,validAnswer,correctAnswer,useTalent} from './questions.js?v=20261213-routes1';
 export function createGame(data) {
   const shuffle=a=>{const result=[...a];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;};
   let state;
@@ -20,10 +20,17 @@ export function createGame(data) {
   function victory(){
     if(state.enemies.some(e=>e.hp>0))return false;
     state.pendingByPlayer=state.players.map(()=>null);state.pending=null;
+    if(state.route==='elite')state.relics=(state.relics??0)+1;
     state.coins+=state.enemy.rewardCoins||30;
     if(state.stage===data.enemies.length-1){state.phase='won';log('第四層 Boss 倒下了！你們完成了四層遠征。');}
     else{
       state.phase='reward';state.rewardPicks={};
+      const routes=Object.keys(data.routes).filter(id=>
+        (id!=='market'||state.coins>=30)&&(id!=='elite'||state.stage<data.enemies.length-2));
+      state.branches=shuffle(routes).slice(0,2);
+      state.votes={};
+      state.purchases={};
+      state.allowance=Math.floor((state.coins-(state.branches.includes('market')?30:0))/state.players.length);
       const pool=Object.keys(data.cards).filter(id=>(data.cards[id].minFloor||1)<=state.enemy.floor);
       const attack=shuffle(pool.filter(id=>data.cards[id].type==='attack'))[0];
       const utility=shuffle(pool.filter(id=>data.cards[id].type!=='attack'))[0];
@@ -69,8 +76,10 @@ export function createGame(data) {
       const enemy='targetId' in action?target(action.targetId):state.enemies.find(e=>e.hp>0);if(!enemy)throw Error('目標已被擊倒，請重新選擇');
       const difficulty=questionDifficulty(card,p,enemy);
       const pool=questionPool(data,state,card.topic,difficulty);
-      if(!pool.length)throw Error('本趟遠征可用的未答題目已用完；不會重出已答題目，卡牌與能量未消耗。可在圖鑑複習，或展開新遠征。');
-      const q=structuredClone(pool[Math.floor(Math.random()*pool.length)]);
+      const bound=p.boundQuestions??=[];
+      if(!bound[index]&&!pool.length)throw Error('本趟遠征可用的未答題目已用完；不會重出已答題目，卡牌與能量未消耗。可在圖鑑複習，或展開新遠征。');
+      const q=structuredClone(bound[index]?data.questions.find(q=>q.id===bound[index]):pool[Math.floor(Math.random()*pool.length)]);
+      bound[index]=q.id;
       const pending={id:crypto.randomUUID(),actor,targetId:enemy.id,index,cardId,question:q,difficulty:q.difficulty,eliminated:[]};state.pendingByPlayer[actor]=pending;state.pending=pending;state.resultsByPlayer[actor]=null;state.result=null;
     }else if(action.type==='talent'){
       check(actor,true);useTalent(data,state,actor,action.pendingId);
@@ -83,8 +92,8 @@ export function createGame(data) {
       if(!validAnswer(pending.question,action.answer)||(pending.eliminated??[]).includes(action.answer))throw Error('請依題型填入有效答案');
       const {index,cardId,question:q}=pending,c=data.cards[cardId],correct=correctAnswer(q,action.answer);
       const before=captureVisual(state);const half=n=>correct?n:Math.floor(n*.5);let value=half(c.value),effect='';
-      p.energy-=c.cost;p.hand.splice(index,1);if(c.exhaust)p.exhausted.push(cardId);
-      state.total++;if(correct)state.correct++;state.seen.push(q.id);state.history.unshift({id:q.id,correct,choice:action.answer});state.combo=correct?state.combo+1:0;
+      p.energy-=c.cost;p.hand.splice(index,1);p.boundQuestions?.splice(index,1);if(c.exhaust)p.exhausted.push(cardId);
+      state.total++;if(correct)state.correct++;state.seen.push(q.id);state.history.unshift({id:q.id,actor,correct,choice:action.answer});state.combo=correct?state.combo+1:0;
       const bonus=correct&&state.combo%3===0?6:0;if(bonus){damageEnemy(enemy,bonus);log('✦ 連攜發動！額外造成 6 點傷害。');}
       switch(c.type){
         case 'attack':{
@@ -93,8 +102,8 @@ export function createGame(data) {
           if(c.drawBonus){const n=draw(p,half(c.drawBonus));effect+=`，抽 ${n} 張牌`;}
           if(c.healBonus){const n=half(c.healBonus);p.hp=Math.min(p.maxHp,p.hp+n);effect+=`，自己恢復 ${n} 點生命`;}break;
         }
-        case 'shield':value=half(c.value+p.dexterity);p.shield+=value;effect=`獲得 ${value} 點護盾`;break;
-        case 'teamshield':state.players.forEach(x=>x.shield+=half(c.value+p.dexterity));value=half(c.value+p.dexterity);effect=`全隊各獲得 ${value} 點護盾`;break;
+        case 'shield':value=half(c.value+p.dexterity+upgradeBonus(c,p));p.shield+=value;effect=`獲得 ${value} 點護盾`;break;
+        case 'teamshield':state.players.forEach(x=>x.shield+=half(c.value+p.dexterity+upgradeBonus(c,p)));value=half(c.value+p.dexterity+upgradeBonus(c,p));effect=`全隊各獲得 ${value} 點護盾`;break;
         case 'heal':state.players.forEach(x=>x.hp=Math.min(x.maxHp,x.hp+value));effect=`全隊各恢復 ${value} 點生命`;break;
         case 'draw':value=draw(p,value);effect=`抽到 ${value} 張牌（手牌上限 8 張）`;break;
         case 'energy':p.energy+=value;effect=`獲得 ${value} 點能量`;break;
@@ -111,6 +120,16 @@ export function createGame(data) {
         case 'momentum':p.drawPower+=value;effect=`能力生效：你的回合開始時，額外抽 ${p.drawPower} 張牌`;break;
         default:throw Error('未知卡牌效果');
       }
+      if(correct&&state.players.length===2){
+        const key=state.stage+':'+state.round;
+        if(p.linkedRound!==key){
+          p.linkedRound=key;
+          if(state.players.every(player=>player.linkedRound===key)){
+            state.players.forEach(player=>player.shield++);
+            effect+='，雙核共鳴使全隊各獲得 1 點護盾';
+          }
+        }
+      }
       if(c.exhaust)effect+='；消耗（下場戰鬥恢復）';else p.discard.push(cardId);
       if(state.players.length===1)effect=effect.replaceAll('全隊各','自己').replaceAll('全隊','自己');
       if(retargeted)effect=`原目標已倒下，改為對${enemy.name}發動；`+effect;
@@ -118,13 +137,52 @@ export function createGame(data) {
       state.enemies.forEach(e=>e.intent=enemyIntent(e,state.round));
       emit({kind:'card',actor,targetId:enemy.id,cardId,type:c.type,value,bonus,correct,effect,visualBefore:before,visualAfter:captureVisual(state)});log(`${p.name} ${correct?'答對了':'答錯了'}，使用「${c.name}」：${effect}。`);victory();
     }else if(action.type==='end'){
-      check(actor);p.discard.push(...p.hand);p.hand=[];state.ready[actor]=true;
+      check(actor);p.boundQuestions=[];p.discard.push(...p.hand);p.hand=[];state.ready[actor]=true;
       if(state.ready.every(Boolean))enemyPhase();
+    }else if(action.type==='shop'){
+      if(state.phase!=='reward'||state.rewardPicks[actor]||state.purchases?.[actor])throw Error('本次交易已結束');
+      const {item,service}=action,prices={remove:15,upgrade:25,buy:30};
+      if(!Object.hasOwn(prices,service)||prices[service]>(state.allowance??0))throw Error('可用金幣不足');
+      if(!Object.hasOwn(data.cards,item))throw Error('請選擇有效卡牌');
+      const card=data.cards[item];
+      if(service==='buy'){
+        if(!state.rewardChoices.includes(item))throw Error('本次沒有這張卡牌');
+        p.deck.push(item);
+      }else if(!p.deck.includes(item))throw Error('這張卡牌不在牌組內');
+      else if(service==='remove'){
+        if(p.deck.length<=6||(card.type==='attack'&&p.deck.filter(id=>data.cards[id].type==='attack').length<=1))throw Error('至少保留六張牌與一張攻擊牌');
+        p.deck.splice(p.deck.indexOf(item),1);
+      }else{
+        if(!['attack','shield','teamshield'].includes(card.type)||upgradeBonus(card,p))throw Error('這張牌無法再強化');
+        (p.upgrades??=[]).push(card.name);
+      }
+      state.coins-=prices[service];
+      state.purchases[actor]={service,item};
     }else if(action.type==='reward'){
-      if(state.phase!=='reward'||state.rewardPicks[actor])throw Error('目前無法選擇獎勵');if(!state.rewardChoices.includes(action.cardId))throw Error('無效的獎勵');p.deck.push(action.cardId);state.rewardPicks[actor]=action.cardId;
+      if(state.phase!=='reward'||state.rewardPicks[actor])throw Error('目前無法選擇獎勵');if(action.route&&!state.branches?.includes(action.route))throw Error('請重新選擇路線');
+      if(action.cardId!=='skip'&&!state.rewardChoices.includes(action.cardId))throw Error('無效的獎勵');
+      if(action.route)state.votes[actor]=action.route;
+      if(action.cardId!=='skip')p.deck.push(action.cardId);
+      state.rewardPicks[actor]=action.cardId;
       if(Object.keys(state.rewardPicks).length===state.players.length){
         const rest=state.enemy.rest||8;state.stage++;state.round=1;state.active=0;state.phase='battle';state.combo=0;state.result=null;state.pending=null;state.pendingByPlayer=state.players.map(()=>null);state.resultsByPlayer=state.players.map(()=>null);state.ready=state.players.map(()=>false);state.enemies=formation(state.stage);state.enemy=state.enemies[0];
         state.players.forEach(x=>{Object.assign(x,freshPowers(),{talentUsed:false,hp:Math.min(x.maxHp,x.hp+rest),shield:0,energy:3,draw:shuffle(x.deck),hand:[],discard:[],exhausted:[]});draw(x,5);});
+        const votes=state.votes??{};
+        const route=votes[(state.stage-1)%state.players.length]??Object.values(votes)[0]??null;
+        state.route=route;
+        (state.path??=[]).push(route);
+        if(route==='market')state.coins-=30;
+        if(route==='elite')state.enemy.hp=state.enemy.maxHp=Math.ceil(state.enemy.hp*1.2);
+        for(const player of state.players){
+          player.boundQuestions=[];
+          player.armor=state.relics??0;
+          if(route==='spring')player.hp=Math.min(player.maxHp,player.hp+5);
+          if(route==='market'){player.maxHp+=3;player.hp+=3;}
+          if(route==='forge')player.strength+=2;
+          if(route==='ward')player.shield+=9;
+          if(route==='arcane')player.energy+=1;
+        }
+        if(route)log('途經'+data.routes[route][0]);
         log(`休息後每位隊員恢復 ${rest} 點生命。第 ${state.enemy.floor} 層 · 第 ${state.enemy.encounter} 戰。`);
       }
     }else throw Error('無效的操作');state.revision++;return state;

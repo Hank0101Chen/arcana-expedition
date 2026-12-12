@@ -16,6 +16,8 @@ def correct_answer(q,value):
 
 def question_pool(data,state,topic,difficulty):
     excluded=set(state['seen'])|{p['question']['id'] for p in state['pendingByPlayer'] if p}
+    for player in state.get('players', []):
+        excluded.update(player.get('boundQuestions', []))
     unseen=[q for q in data['questions'] if q['id'] not in excluded and q['difficulty']>=difficulty]
     for same_topic in [True,False]:
         for tier in range(difficulty,4):

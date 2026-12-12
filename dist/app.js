@@ -1,11 +1,11 @@
-import {cardDescription,makePlayer,makeFormation} from './party.js?v=20261024-coop-hand2';
-import {createEventQueue} from './event-queue.js?v=20261024-coop-hand2';
-import {createGame} from './game.js?v=20261024-coop-hand2';
-import {updateMeter,updateShield,updateStatuses} from './vitals.js?v=20261024-coop-hand2';
-import {splitDamage,defeatedEnemies} from './presentation-state.js?v=20261024-coop-hand2';
-import {questionDifficulty,cardPreview,difficultyLabel,handWindow} from './rules.js?v=20261024-coop-hand2';
+import {cardDescription,makePlayer,makeFormation} from './party.js?v=20261213-routes1';
+import {createEventQueue} from './event-queue.js?v=20261213-routes1';
+import {createGame} from './game.js?v=20261213-routes1';
+import {updateMeter,updateShield,updateStatuses} from './vitals.js?v=20261213-routes1';
+import {splitDamage,defeatedEnemies} from './presentation-state.js?v=20261213-routes1';
+import {questionDifficulty,cardPreview,difficultyLabel,handWindow} from './rules.js?v=20261213-routes1';
 
-import {questionKind,kindLabel,answerText} from './questions.js?v=20261024-coop-hand2';
+import {questionKind,kindLabel,answerText} from './questions.js?v=20261213-routes1';
 
 const $=id=>document.getElementById(id);
 const icon=name=>`<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -15,7 +15,7 @@ const saveStorage=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(valu
 const readRoom=()=>{try{return JSON.parse(sessionStorage.getItem('arcana-room'));}catch{return null;}};
 const saveRoom=value=>{try{sessionStorage.setItem('arcana-room',JSON.stringify(value));}catch{}};
 const clearRoom=()=>{try{sessionStorage.removeItem('arcana-room');}catch{}};
-const data=await fetch('./data.json?v=20261024-coop-hand2').then(r=>{if(!r.ok)throw Error('題庫載入失敗，請重新整理');return r.json();});
+const data=await fetch('./data.json?v=20261213-routes1').then(r=>{if(!r.ok)throw Error('題庫載入失敗，請重新整理');return r.json();});
 const game=createGame(data);const saved=readStorage('arcana-save');let state;
 try{state=saved?.version===1&&saved.players?.length>=1?game.restore(saved):game.start();if(!data.enemies[state.stage])state=game.start();}catch{state=game.start();}
 let setupOpen=true,hasActiveRun=false;const preferences=readStorage('arcana-preferences')??{};
@@ -73,6 +73,7 @@ function renderEnemies(visual){
     updateMeter(plate.querySelector('.enemy-health'),unit.hp,unit.maxHp,{label:`${e.name}的生命`,motion:settings.motion});updateShield(plate.querySelector('.enemy-shield'),unit.shield,{enemy:true,label:`${e.name}的護盾`,motion:settings.motion});updateStatuses(plate.querySelector('.enemy-statuses'),statuses(unit,true)+(intent?.pressure?statusBadge('sword','持久戰強化',intent.pressure,'單人第 5 回合起，敵人的攻擊逐回合提高，最高增加 8 點。盡早擊破敵人可減輕壓力。','strength'):'')+(unit.charge?statusBadge('spark','蓄力',unit.charge,'下次攻擊增加此數值的傷害，攻擊後清除。','strength'):''),settings.motion);
     node.querySelector('.intent-emblem').innerHTML=icon(intent.kind==='attack'?'sword':intent.kind==='guard'?'shield':'spark');node.querySelector('b').textContent=intent.kind==='attack'?splitDamage(intent.damage,intent.hits).join('+'):`+${intent.value}`;
     const target=intent.target==='all'?(state.players.length===1?'你':'全隊'):`${state.players.length>1?`${intent.targetActor+1}P · `:''}${state.players[intent.targetActor??0].name}`;
+    if(intent.kind==='attack'&&state.players.length===2)node.querySelector('b').textContent+=' · '+(intent.target==='all'?'全隊':(intent.targetActor+1)+'P');
     node.title=`${e.name}：週期 ${intent.cycleStep}/${intent.cycleLength}。${intent.pressure?`持久戰強化：攻擊 +${intent.pressure}。`:''}${intent.kind==='attack'?`${intent.name}，攻擊${target}，共 ${intent.damage} 點傷害。`:intent.kind==='guard'?`獲得 ${intent.value} 點護盾。`:`下次攻擊傷害增加 ${intent.value} 點。`} 點擊可選為目標。`;
     node.dataset.intent=intent.kind;node.dataset.statusName=`敵方意圖 · ${{attack:'攻擊',guard:'防禦',charge:'蓄力'}[intent.kind]??'行動'}`;node.dataset.tooltip=node.title;node.setAttribute('aria-label',node.title);
   });
@@ -86,9 +87,9 @@ function setHandOpen(value){
   if(value){
     requestAnimationFrame(()=>{
       const origin=scene?.getHandAnchor()??{x:innerWidth*.3,y:innerHeight*.65};
-      document.querySelectorAll('#hand .card').forEach((card,i)=>{const r=card.getBoundingClientRect();card.style.setProperty('--deal-x',`${origin.x-r.left-r.width/2}px`);card.style.setProperty('--deal-y',`${origin.y-r.top-r.height/2}px`);card.style.setProperty('--deal-delay',`${i*.035}s`);});
+      document.querySelectorAll('#hand .card').forEach((card,i)=>{const r=card.getBoundingClientRect();card.style.setProperty('--deal-x',`${origin.x-r.left-r.width/2}px`);card.style.setProperty('--deal-y',`${origin.y-r.top-r.height/2}px`);card.style.setProperty('--deal-delay',`${i*.016}s`);});
     });
-    handDrawTimer=setTimeout(()=>{handDrawing=false;document.body.classList.remove('hand-opening');render();},settings.motion?800:0);
+    handDrawTimer=setTimeout(()=>{handDrawing=false;document.body.classList.remove('hand-opening');render();},settings.motion?380:0);
   }
 }
 function render(){
@@ -109,6 +110,8 @@ function render(){
   $('waiting-label').textContent=presentation?presentation.kind==='enemy'?'敵方行動':presentation.kind==='status'?'毒素結算':'卡牌施放中':state.phase==='lobby'?'等待夥伴加入':state.phase==='reward'?'戰鬥勝利 · 選擇獎勵':state.phase==='won'?'遠征完成':state.phase==='lost'?'遠征結束':state.ready[actor()]?'已結束回合 · 等待夥伴':`等待${p.name}行動`;
   $('turn-order-actors').innerHTML=[...state.players.map((player,index)=>`<span class="order-token ${!state.ready[index]&&!presentation?'active':''}" title="${index+1}P · ${escapeHTML(player.name)} · ${player.role}">${icon(data.roles[player.roleId].icon)}</span>`).join('<span class="order-arrow">＋</span>'),'<span class="order-arrow">›</span>',`<span class="order-token enemy ${presentation?.kind?.startsWith('enemy')?'active':''}" title="敵方編隊">${icon('sword')}</span>`].join('');
   const visual=visualFrame??state,enemy={...state.enemy,...visual.enemy};
+  const incoming=state.enemies.reduce((sum,e)=>sum+(e.hp>0&&e.intent.kind==='attack'&&(e.intent.target==='all'||e.intent.targetActor===actor())?e.intent.damage:0),0);
+  $('end-turn').title=`預計受到 ${incoming} 點攻擊，護盾抵擋後扣 ${Math.max(0,incoming-p.shield)} 點生命`;
   $('chapter-name').textContent=state.enemy.chapter;$('area-name').textContent=state.enemy.area;$('round').textContent=String(state.round).padStart(2,'0');
   renderEnemies(visual);
   $('floor-label').textContent=`第 ${state.enemy.floor} 層`;$('encounter-label').textContent=`第 ${state.enemy.floor} 層 / 4 · 第 ${state.enemy.encounter} 戰 / 3 · ${state.enemy.boss?'本層 BOSS':'一般遭遇'}`;$('coins').textContent=state.coins;
@@ -140,7 +143,7 @@ function render(){
   const nextHand=p.hand.length?p.hand.slice(window.start,window.end).map((id,i)=>cardHTML(id,i+window.start,false,i,window.end-window.start)).join(''):'<div class="empty-hand">手牌已用完。<br>結束自己的回合，準備迎接敵方行動。</div>';
   if(nextHand!==renderedHand){$('hand').innerHTML=nextHand;renderedHand=nextHand;}
   if(handOpen){const count=p.hand.length,width=$('hand').querySelector('.card')?.offsetWidth??160,space=$('hand').clientWidth;const overlap=Math.max(18,Math.min(width-28,(count*width-space)/Math.max(1,count-1)));$('hand').style.setProperty('--card-overlap',`${overlap}px`);}
-  $('end-turn').disabled=inputLocked()||!battle||!isMyTurn()||!!myPending()||!!(remote&&state.online?.some(x=>!x));$('end-turn').firstChild.textContent=state.ready[actor()]?'已準備完成 ':remote?'結束我的回合 ':'結束回合 ';$('next-turn').textContent=remote?`${state.ready.filter(Boolean).length} / 2 人結束 · 兩人完成後敵方行動`:'接下來：敵方行動';
+  $('end-turn').disabled=inputLocked()||!battle||!isMyTurn()||!!myPending()||!!(remote&&state.online?.some(x=>!x));$('end-turn').firstChild.textContent=state.ready[actor()]?'已準備完成 ':remote?'結束我的回合 ':'結束回合 ';$('next-turn').textContent=battle&&!state.ready[actor()]&&incoming>0?`預計受擊 ${incoming} · 扣血 ${Math.max(0,incoming-p.shield)}`:remote?`${state.ready.filter(Boolean).length} / 2 人結束 · 兩人完成後敵方行動`:'接下來：敵方行動';
   $('battle-status').textContent=presentation?.kind==='enemy'?'敵方正在攻擊':presentation?'卡牌施放中':({battle:remote&&state.online?.some(x=>!x)?'等待夥伴重新連線':'冒險進行中',lobby:'等待第二位冒險者',reward:'戰鬥勝利 · 選擇獎勵',won:'遠征成功 · 知識之光',lost:'遠征結束 · 再次出發'})[state.phase];
   $('connection-pill').innerHTML=`<i></i> ${remote?pollFailures?'正在重新連線':`房間 ${escapeHTML(remote.code)}`:'單人遠征'}`;
   scene?.update({...state,active:actor(),handViews:state.players.map((_,i)=>i===actor()?desiredHandOpen():!!state.handViews?.[i]),selectedEnemyId:selectedEnemy().id,players:state.players.map((p,i)=>({...p,...visual.players[i]})),enemies:state.enemies.map((e,i)=>({...e,...visual.enemies?.[i]})),enemy});if(!remote&&!setupOpen)saveStorage('arcana-save',state);
@@ -172,9 +175,58 @@ function resultModal(){
     ${!r.correct?'<p class="review-note">已加入知識圖鑑的「答錯的題目」，之後可以再複習。</p>':''}
     <div class="result-actions"><button class="text-button" data-replay>${icon('spark')} 重看施放動作</button><button class="primary-button" data-continue>繼續冒險 ${icon('arrow')}</button></div>`);
 }
-function rewardModal(){const actor=remote?.player??0;if(state.rewardPicks[actor]){openModal('reward-wait',`<div class="modal-eyebrow">A WELL-EARNED REWARD</div><h2 id="modal-title">新的力量，已加入牌組。</h2><p>你的獎勵已確認。雙人模式可各自同時選牌，兩人都選好才前往下一站。</p><p class="inline-note">戰鬥後，全隊將恢復 ${state.enemy.rest} 點生命。</p>`);return;}openModal('reward',`<div class="modal-eyebrow">VICTORY · CHOOSE YOUR REWARD</div><h2 id="modal-title">${escapeHTML(state.players[actor].name)}，選擇新的力量。</h2><p>擊敗了${state.enemy.name}！獲得 ${state.enemy.rewardCoins} 枚金幣。選擇一張卡牌加入你的牌組，繼續遠征。</p><div class="cards">${state.rewardChoices.map(id=>cardHTML(id,0,true)).join('')}</div><p class="inline-note">${state.mode==='solo'?'選擇一張卡牌後，立即前往下一戰。':'各自同時選一張，兩人都選好後前往下一戰。'}下一場戰鬥前，全隊恢復 ${state.enemy.rest} 點生命；每層共三戰。</p>`,true);}
+let selectedRoute=null;
+function shopHTML(seat){
+  const player=state.players[seat], purchase=state.purchases?.[seat];
+  if(purchase)return `<p>已完成交易 · ${data.cards[purchase.item].name}</p>`;
+  if(!state.allowance)return '';
+  const options=ids=>[...new Set(ids)].map(id=>`<option value="${id}">${data.cards[id].name}</option>`).join('');
+  const upgrades=player.deck.filter(id=>['attack','shield','teamshield'].includes(data.cards[id].type)&&!player.upgrades?.includes(data.cards[id].name));
+  const rows=[
+    ['remove','移除一張',15,player.deck],
+    ['upgrade','同名攻防牌 +3',25,upgrades],
+    ['buy','加購一張',30,state.rewardChoices]
+  ];
+  return `<details class="trail-shop"><summary>行商 · 可用 ${state.allowance} 枚金幣</summary>
+    <p>先交易再領取獎勵。每人每站一次，強化持續到本次遠征結束。${state.branches.includes('market')?'已預留商隊路費。':''}</p>
+    ${rows.map(([key,label,cost,items])=>`<div><select aria-label="${label}">${options(items)}</select>
+    <button class="secondary-button" data-shop="${key}" ${cost>state.allowance||!items.length?'disabled':''}>${label} · ${cost}</button></div>`).join('')}</details>`;
+}
+function rewardModal(){
+  const seat=actor(), next=data.enemies[state.stage+1], branches=state.branches??[];
+  if(state.rewardPicks[seat]){
+    const vote=state.votes?.[seat];
+    openModal('reward-wait',`<h2 id="modal-title">等待夥伴選擇</h2><p>已確認獎勵${vote?'，投票前往'+data.routes[vote][0]:''}。</p>`);
+    return;
+  }
+  if(selectedRoute?.stage!==state.stage||!branches.includes(selectedRoute?.id)){
+    selectedRoute=null;
+  }
+  if(branches.length&&!selectedRoute){
+    const vote=state.votes?.[1-seat];
+    const tie=state.stage%2+1;
+    openModal('route',`<div class="modal-eyebrow">第 ${next.floor} 層 · 第 ${next.encounter} 戰前</div>
+      <h2 id="modal-title">選擇下一條路</h2>
+      <div class="route-map">
+        <span>✓ ${state.enemy.name} · ＋${state.enemy.rewardCoins} 金幣</span>
+        <div class="route-fork">${branches.map(id=>{
+          const [title,description]=data.routes[id];
+          const symbol={spring:'heart',ward:'shield',forge:'sword',arcane:'book',market:'map',elite:'crown'}[id];
+          return `<button data-route="${id}">${icon(symbol)}<strong>${title}</strong><small>${description}</small>${id===vote?'<b>夥伴已選</b>':''}</button>`;
+        }).join('')}</div>
+        <span>${next.boss?'♛ ':'⚔ '}${next.name}</span>
+      </div><p>戰後回復 ${state.enemy.rest} 點生命。選好路線後挑選卡牌。${remote?'兩人各投一票，平票時由 '+tie+'P 決定，下一戰輪替。':''}</p>`);
+    return;
+  }
+  const route=selectedRoute?.id;
+  openModal('reward',`<h2 id="modal-title">挑選戰利品</h2>
+    ${route?`<button class="text-button" data-change-route>‹ ${data.routes[route][0]} · 更換路線</button>`:''}
+    <div class="cards">${state.rewardChoices.map((id,i)=>cardHTML(id,i,true)).join('')}</div>
+    ${shopHTML(seat)}
+    <button class="secondary-button" data-reward="skip">略過加牌</button>`,true);
+}
 function endingModal(){openModal('ending',`<div class="modal-eyebrow">${state.phase==='won'?'THE LIGHT OF KNOWLEDGE':'THE JOURNEY CONTINUES'}</div><div class="result-emblem">${state.phase==='won'?'✦':'☘'}</div><h2 id="modal-title">${state.phase==='won'?'並肩前行，終見星光。':'暫時休息，再度出發。'}</h2><p>${state.phase==='won'?'你們擊敗了知識吞噬者，讓知識之光重回書庫。':'有隊員的生命歸零，這次遠征結束了。累積的理解，會成為下一次的力量。'}</p><div class="library-stats"><div><b>${state.stage+(state.phase==='won'?1:0)} / ${data.enemies.length}</b><span>完成戰鬥</span></div><div><b>${state.correct} / ${state.total}</b><span>答對題目</span></div><div><b>${state.coins}</b><span>遠征金幣</span></div></div><button class="primary-button" data-restart>展開新的遠征 ${icon('arrow')}</button><button class="text-button" data-library>回顧這次學到的知識 ↗</button>`);}
-function showPhase(){if(setupOpen)return;if(state.phase==='reward')rewardModal();else if(['won','lost'].includes(state.phase))endingModal();else if(myPending()&&isMyTurn())questionModal();else if(['reward','reward-wait','result','question','ending'].includes(modalType))closeModal();}
+function showPhase(){if(setupOpen)return;if(state.phase==='reward')rewardModal();else if(['won','lost'].includes(state.phase))endingModal();else if(myPending()&&isMyTurn())questionModal();else if(['route','reward','reward-wait','result','question','ending'].includes(modalType))closeModal();}
 async function request(path,body,token){const response=await fetch(path,{method:body?'POST':'GET',credentials:'same-origin',headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(6000)});const result=await response.json().catch(()=>({error:'伺服器暫時無法回應'}));if(!response.ok){const error=Error(result.error||'連線失敗');error.serverResponse=true;error.status=response.status;throw error;}return result;}
 async function presentEvent(event){
   presentation=event;visualFrame=event.visualBefore??null;render();
@@ -194,23 +246,45 @@ async function presentEvent(event){
   finally{lastPresentedEvent=Math.max(lastPresentedEvent,event.id);presentation=null;visualFrame=null;banner.classList.remove('visible');document.body.classList.remove('combat-playing');}
 }
 const eventQueue=createEventQueue(presentEvent,{onIdle:()=>{render();if(!busy)syncModal();}});
+function resumeHand(){
+  const player=state.players[actor()];
+  if(state.phase==='battle'&&!handOpen&&!modalType&&player.hand.some(id=>data.cards[id].cost<=player.energy))setHandOpen(true);
+}
 function syncModal(){
   if(setupOpen)return;
   if(eventQueue.busy)return;
   const r=myResult();
-  if(r&&!shownResults.has(r.eventId)){resultModal();return;}
+  if(r&&!shownResults.has(r.eventId)){
+    const key=studyKey();
+    const stats=readStorage(key)??{};
+    const item=stats[r.questionId]??{attempts:0,correct:0};
+    item.attempts++;
+    if(r.correct)item.correct++;
+    item.missed=!r.correct;
+    stats[r.questionId]=item;
+    saveStorage(key,stats);
+    if(!r.correct||settings.reviewAll){resultModal();return;}
+    shownResults.add(r.eventId);
+    toast('答對了！'+r.effect);
+    resumeHand();
+  }
   if(myPending()){if(modalType!=='question')questionModal();return;}
   if(modalType==='question')closeModal();
-  if(!['result','library','settings','help','deck','catalog','floor','stage','team'].includes(modalType))showPhase();
+  if(!['result','library','practice','settings','help','deck','catalog','floor','stage','team'].includes(modalType))showPhase();
 }
 function acceptState(next){
   if((next.revision??0)<(state.revision??0))return;
+  if(remote&&next.stage===state.stage){
+    const known=state.events??[];
+    const last=known.at(-1)?.id??0;
+    next.events=known.concat((next.events??[]).filter(e=>e.id>last)).slice(-128);
+  }
   state=next;render();return eventQueue.enqueue((state.events??[]).filter(e=>e.id>lastPresentedEvent&&e.stage===state.stage));
 }
 async function presentNewEvents(){return eventQueue.enqueue((state.events??[]).filter(e=>e.id>lastPresentedEvent&&e.stage===state.stage));}
 async function dispatch(action){
   if(setupOpen||busy||(['prepare','end'].includes(action.type)&&inputLocked()))return;busy=true;const currentActor=actor(),oldStage=state.stage,pending=myPending();
-  const envelope={...action,requestId:crypto.randomUUID(),stage:state.stage,round:state.round};
+  const envelope={...action,after:state.eventSeq,requestId:crypto.randomUUID(),stage:state.stage,round:state.round};
   if(action.type==='prepare'){envelope.cardId=state.players[currentActor].hand[action.index];envelope.targetId=selectedEnemy().id;}
   if(['answer','cancel','talent'].includes(action.type))envelope.pendingId=pending?.id;
   if(action.type==='answer'||action.type==='cancel')closeModal();
@@ -224,15 +298,39 @@ async function dispatch(action){
   }catch(error){if(error.status===401)expireAccount();else{toast(error.message);if(remote){const room=remote;try{const result=await request(`/api/rooms/${room.code}`,null,room.token);if(remote===room)acceptState(result.state);}catch{}}}}
   finally{busy=false;render();syncModal();if(remote)pollRoom();}
 }
-function libraryModal(topic='全部',missed=false){libraryTopic=topic;libraryMissed=missed;const history=state.history??[],wrong=new Set(history.filter(x=>!x.correct).map(x=>x.id));const questions=data.questions.filter(q=>(topic==='全部'||q.topic===topic)&&(!missed||wrong.has(q.id))&&(!libraryLevel||q.difficulty===libraryLevel));openModal('library',`${closeButton()}<div class="modal-eyebrow">THE KNOWLEDGE CODEX</div><h2 id="modal-title">讓理解，慢慢累積。</h2><p>${data.questions.length} 道原創題，四科各 ${data.questions.length/4} 題，含單選、判斷、數值填答與步驟排序。每科分基礎、進階、挑戰三級，點開即可查看答案與解析。</p><div class="library-stats"><div><b>${state.total}</b><span>本次作答</span></div><div><b>${state.total?Math.round(state.correct/state.total*100):0}%</b><span>答對比例</span></div><div><b>${wrong.size}</b><span>待複習觀念</span></div></div><div class="library-tabs">${['全部','資料結構','演算法','作業系統','計算機組織'].map(t=>`<button data-topic-tab="${t}" class="${topic===t&&!missed?'selected':''}">${t}</button>`).join('')}<button data-missed class="${missed?'selected':''}">答錯的題目</button></div><div class="library-tabs level-tabs">${[0,1,2,3].map(level=>`<button data-library-level="${level}" class="${libraryLevel===level?'selected':''}">${level?difficultyLabel(level):'所有難度'}</button>`).join('')}</div><div class="question-list">${questions.length?questions.map(q=>`<details class="study-item"><summary>${escapeHTML(q.question)}<span class="question-tag">${q.topic} · ${difficultyLabel(q.difficulty)} · ${kindLabel(q)}</span></summary><strong>答案：${escapeHTML(answerText(q))}</strong>${solutionHTML(q)}</details>`).join(''):'<p>目前沒有待複習題目。繼續保持好奇心！</p>'}</div>`,true);}
-function helpModal(){openModal('help',`${closeButton()}<div class="modal-eyebrow">YOUR FIRST EXPEDITION</div><h2 id="modal-title">選好角色，開始知識冒險。</h2><p>符文騎士與星術師各自擁有生命、能量與牌組。單人只操控選定的一名角色，也可以開啟 Python 伺服器，透過房間碼連線。</p><div class="help-steps"><div class="help-step"><span>01</span><div><h3>選牌 · 用策略鋪路</h3><p>輪到你時，畫面下方中央會顯示手牌。每回合有 3 點能量，點擊卡牌（或按 1–8）後才會出現題目。</p></div></div><div class="help-step"><span>02</span><div><h3>答題 · 用知識施放</h3><p>題型包含單選、判斷、數值填答與步驟排序。同一趟遠征兩人共享已答清單，答錯也不會重出；用完本科可用題目時會跨科抽取，但不降低難度。題目難度取卡牌與關卡中較高的一級。高傷害牌通常是進階或挑戰題，後段關卡也會提高難度。答對發動完整效果；答錯發動一半效果並附上解析。連續答對 3 題，額外造成 6 點傷害。每場戰鬥各有一次天生技：騎士的戰術判讀排除一個錯誤選項，星術師的星光提示提供解題方向。</p></div></div><div class="help-step"><span>03</span><div><h3>合作 · 一起走得更遠</h3><p>單人模式只操作選定的角色，結束後即進入敵方回合；雙人連線時兩人可以同時選牌、答題，各自按下結束我的回合後，敵人才會依序行動。護盾會先抵擋傷害。整個敵方階段結束後，未使用的護盾才會消退；有壁壘時則保留。每場有 2–3 隻敵人，各自依不同週期攻擊、防禦或蓄力。點擊敵人頭上的血條選擇卡牌目標；頭上意圖顯示下一步行動與攻擊對象。</p></div></div><div class="help-step"><span>04</span><div><h3>技巧 · 安排你的連攜</h3><p>靈感湧現抽牌、超頻運算回能量；虛弱讓敵方攻擊降低 25%，易傷讓全隊卡牌攻擊提高 50%。狀態在敵方攻擊後減少 1 輪。持續防線在你的回合開始時提供護盾，持續本場戰鬥。消耗牌本場不再抽到，下場恢復。手牌最多 8 張，點擊自己的角色或按 E，鏡頭會移到肩後並展開全部手牌；收牌或施放時恢復戰場遠景。狀態以圖示顯示，懸停或點擊可看說明。</p></div></div><div class="help-step"><span>05</span><div><h3>成長 · 打造獨特牌組</h3><p>打敗敵人後，每人從隨機獎勵中選一張卡牌。休息後繼續挑戰四層、每層三場戰鬥與一位層末 Boss。${state.mode==='solo'?`單人一般戰後恢復 ${data.balance.solo.rest} 點生命，層末 Boss 後恢復 ${data.balance.solo.bossRest} 點。每場兩名敵人，第 5 回合起攻擊逐步提高，最高 +8。`:'雙人一般戰後恢復 8 點生命，層末 Boss 後恢復 18 點。'}</p></div></div></div><p class="inline-note">任一隊員生命歸零，遠征即結束。沒有作答倒數，先理解、再出發。這些是原創練習題，並非歷屆試題。</p><button class="primary-button" data-close>準備好了 ${icon('arrow')}</button>`);}
+function studyKey(){return 'arcana-study-'+(account?.username??'@guest');}
+function studySummary(){
+  const stats=readStorage(studyKey())??{};
+  const topics=[...new Set(data.questions.map(q=>q.topic))];
+  return `<details class="trail-shop"><summary>我的各科表現 · 這台裝置</summary>
+    ${topics.map(topic=>{
+      const records=data.questions.filter(q=>q.topic===topic&&stats[q.id]).map(q=>stats[q.id]);
+      const total=records.reduce((n,r)=>n+r.attempts,0);
+      const correct=records.reduce((n,r)=>n+r.correct,0);
+      return `<div><strong>${topic}</strong><span>${total?correct+' / '+total+' · '+Math.round(correct*100/total)+'%':'尚未作答'}</span></div>`;
+    }).join('')}
+    <button class="secondary-button" data-practice>重練歷次錯題</button></details>`;
+}
+function practiceQuestion(){
+  const stats=readStorage(studyKey())??{};
+  const pool=data.questions.filter(q=>stats[q.id]?.missed);
+  if(!pool.length){toast('目前沒有待複習的錯題');return;}
+  const q=pool[Math.floor(Math.random()*pool.length)];
+  openModal('practice',`${closeButton()}<h2 id="modal-title">錯題複習 · ${q.topic}</h2>
+    <p>${escapeHTML(q.question)}</p>${q.options.map(o=>`<p>${escapeHTML(o)}</p>`).join('')}
+    <details class="trail-shop"><summary>顯示答案與解析</summary><strong>${escapeHTML(answerText(q))}</strong>${solutionHTML(q)}
+    <button class="primary-button" data-mastered="${q.id}">已理解，移出複習</button></details>
+    <button class="secondary-button" data-practice>再抽一題</button>`);
+}
+function libraryModal(topic='全部',missed=false){libraryTopic=topic;libraryMissed=missed;const history=state.history??[],wrong=new Set(history.filter(x=>!x.correct&&(x.actor==null||x.actor===actor())).map(x=>x.id));const questions=data.questions.filter(q=>(topic==='全部'||q.topic===topic)&&(!missed||wrong.has(q.id))&&(!libraryLevel||q.difficulty===libraryLevel));openModal('library',`${closeButton()}<div class="modal-eyebrow">THE KNOWLEDGE CODEX</div><h2 id="modal-title">讓理解，慢慢累積。</h2>${studySummary()}<p>${data.questions.length} 道原創題，四科各 ${data.questions.length/4} 題，含單選、判斷、數值填答與步驟排序。每科分基礎、進階、挑戰三級，點開即可查看答案與解析。</p><div class="library-stats"><div><b>${state.total}</b><span>本次作答</span></div><div><b>${state.total?Math.round(state.correct/state.total*100):0}%</b><span>答對比例</span></div><div><b>${wrong.size}</b><span>待複習觀念</span></div></div><div class="library-tabs">${['全部','資料結構','演算法','作業系統','計算機組織'].map(t=>`<button data-topic-tab="${t}" class="${topic===t&&!missed?'selected':''}">${t}</button>`).join('')}<button data-missed class="${missed?'selected':''}">答錯的題目</button></div><div class="library-tabs level-tabs">${[0,1,2,3].map(level=>`<button data-library-level="${level}" class="${libraryLevel===level?'selected':''}">${level?difficultyLabel(level):'所有難度'}</button>`).join('')}</div><div class="question-list">${questions.length?questions.map(q=>`<details class="study-item"><summary>${escapeHTML(q.question)}<span class="question-tag">${q.topic} · ${difficultyLabel(q.difficulty)} · ${kindLabel(q)}</span></summary><strong>答案：${escapeHTML(answerText(q))}</strong>${solutionHTML(q)}</details>`).join(''):'<p>目前沒有待複習題目。繼續保持好奇心！</p>'}</div>`,true);}
+function helpModal(){openModal('help',`${closeButton()}<div class="modal-eyebrow">YOUR FIRST EXPEDITION</div><h2 id="modal-title">選好角色，開始知識冒險。</h2><p>符文騎士與星術師各自擁有生命、能量與牌組。單人只操控選定的一名角色，也可以開啟 Python 伺服器，透過房間碼連線。</p><div class="help-steps"><div class="help-step"><span>01</span><div><h3>選牌 · 用策略鋪路</h3><p>輪到你時，畫面下方中央會顯示手牌。每回合有 3 點能量，點擊卡牌（或按 1–8）後才會出現題目。</p></div></div><div class="help-step"><span>02</span><div><h3>答題 · 用知識施放</h3><p>題型包含單選、判斷、數值填答與步驟排序。同一趟遠征兩人共享已答清單，答錯也不會重出；用完本科可用題目時會跨科抽取，但不降低難度。題目難度取卡牌與關卡中較高的一級。高傷害牌通常是進階或挑戰題，後段關卡也會提高難度。答對發動完整效果；答錯發動一半效果並附上解析。連續答對 3 題，額外造成 6 點傷害。每場戰鬥各有一次天生技：騎士的戰術判讀排除一個錯誤選項，星術師的星光提示提供解題方向。</p></div></div><div class="help-step"><span>03</span><div><h3>合作 · 一起走得更遠</h3><p>單人模式只操作選定的角色，結束後即進入敵方回合；雙人同一回合各答對一題，觸發雙核共鳴，各獲得 1 點護盾，每回合一次。雙人連線時兩人可以同時選牌、答題，各自按下結束我的回合後，敵人才會依序行動。護盾會先抵擋傷害。整個敵方階段結束後，未使用的護盾才會消退；有壁壘時則保留。每場有 2–3 隻敵人，各自依不同週期攻擊、防禦或蓄力。點擊敵人頭上的血條選擇卡牌目標；頭上意圖顯示下一步行動與攻擊對象。</p></div></div><div class="help-step"><span>04</span><div><h3>技巧 · 安排你的連攜</h3><p>靈感湧現抽牌、超頻運算回能量；虛弱讓敵方攻擊降低 25%，易傷讓全隊卡牌攻擊提高 50%。狀態在敵方攻擊後減少 1 輪。持續防線在你的回合開始時提供護盾，持續本場戰鬥。消耗牌本場不再抽到，下場恢復。手牌最多 8 張，點擊自己的角色或按 E，鏡頭會移到肩後並展開全部手牌；收牌或施放時恢復戰場遠景。狀態以圖示顯示，懸停或點擊可看說明。</p></div></div><div class="help-step"><span>05</span><div><h3>成長 · 打造獨特牌組</h3><p>打敗敵人後，先選分支，再選擇加牌或略過。菁英遺物讓之後每回合自動獲得 1 點護盾，可疊加。休息後繼續挑戰四層、每層三場戰鬥與一位層末 Boss。${state.mode==='solo'?`單人一般戰後恢復 ${data.balance.solo.rest} 點生命，層末 Boss 後恢復 ${data.balance.solo.bossRest} 點。每場兩名敵人，第 5 回合起攻擊逐步提高，最高 +8。`:'雙人一般戰後恢復 8 點生命，層末 Boss 後恢復 18 點。'}</p></div></div></div><p class="inline-note">任一隊員生命歸零，遠征即結束。沒有作答倒數，先理解、再出發。這些是原創練習題，並非歷屆試題。</p><button class="primary-button" data-close>準備好了 ${icon('arrow')}</button>`);}
 function deckModal(pile){const p=state.players[remote?.player??state.active],counts={},cards=pile?p[pile]:p.deck;cards.forEach(id=>counts[id]=(counts[id]??0)+1);const label=pile==='draw'?'抽牌堆':pile==='discard'?'棄牌堆':'牌組';openModal('deck',`${closeButton()}<div class="modal-eyebrow">YOUR CARDS · YOUR STRATEGY</div><h2 id="modal-title">${escapeHTML(p.name)}的${label}</h2><p>共 ${cards.length} 張卡牌${pile?'（依卡牌種類整理）':` · 抽牌堆 ${p.draw.length} · 棄牌堆 ${p.discard.length} · 消耗 ${p.exhausted?.length??0}`}。抽牌堆用盡時，棄牌會洗回抽牌堆。消耗牌於本場戰鬥移出，下場戰鬥恢復。</p>${!pile&&p.exhausted?.length?`<p class="inline-note">已消耗：${p.exhausted.map(id=>data.cards[id].name).join('、')}</p>`:''}<button class="secondary-button" data-catalog>查看全部 ${Object.keys(data.cards).length} 張卡牌</button><div class="deck-grid">${cards.length?Object.entries(counts).map(([id,count])=>`<div class="deck-item">${icon(data.cards[id].icon)}<div>${data.cards[id].name}<br><small style="color:#b3bea1">${cardDescription(data.cards[id],state)}</small></div><span>× ${count}</span></div>`).join(''):'<p>目前沒有卡牌。</p>'}</div>`);}
 function teamModal(){if(!remote){openStartScreen('coop');return;}openModal('team',`${closeButton()}<div class="modal-eyebrow">BETTER TOGETHER</div><h2 id="modal-title">你的遠征小隊</h2><div class="team-roles">${state.players.map((p,i)=>`<div class="role-box">${icon(data.roles[p.roleId].icon)}<h3>${i+1}P · ${escapeHTML(p.name)}</h3><p>${i===1&&state.phase==='lobby'?'等待夥伴選角加入':`${p.role} · 生命 ${p.maxHp}`}</p></div>`).join('')}</div><p>房間碼 <strong class="room-code">${escapeHTML(remote.code)}</strong></p><p class="network-status">你是 ${remote.player+1}P · ${state.players[remote.player].role}。夥伴可選任一職業，包含與你相同的職業。雙方選好獎勵後才會前往下一戰。</p><button class="secondary-button" data-copy-room>複製房間碼</button> <button class="secondary-button" data-leave-room>離開房間，返回啟程畫面</button> <button class="text-button" data-auth-logout>登出帳號</button>`);}
-function settingsModal(){openModal('settings',`${closeButton()}<div class="modal-eyebrow">MAKE YOURSELF AT HOME</div><h2 id="modal-title">冒險設定</h2><div class="settings-row"><div><h3>輕柔音效</h3><p>答題結果的星光提示音。</p></div><button class="toggle ${settings.sound?'on':''}" data-setting="sound" role="switch" aria-checked="${settings.sound}" aria-label="輕柔音效"></button></div><div class="settings-row"><div><h3>戰場動態</h3><p>開啟完整戰鬥動畫；關閉後保留簡短命中提示。</p></div><button class="toggle ${settings.motion?'on':''}" data-setting="motion" role="switch" aria-checked="${settings.motion}" aria-label="戰場動態"></button></div><div class="settings-row"><div><h3>重新開始遠征</h3><p>將重設本次牌組、戰鬥與答題紀錄。</p></div><button class="secondary-button danger-button" data-confirm-reset>重新開始</button></div><p class="credits">人物模型：<a href="https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0" target="_blank" rel="noopener">KayKit Adventurers · Kay Lousberg</a>（CC0）<br>敵人模型：<a href="https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0" target="_blank" rel="noopener">KayKit Skeletons · Kay Lousberg</a>（CC0）<br>3D 引擎：Three.js（MIT）· 題目為本專案原創入門練習。</p>`);}
-function floorModal(id){const floor=data.floors.find(f=>f.id===id),encounters=data.enemies.map((e,i)=>({...e,index:i,units:makeFormation(data,i,state.mode,state.players.length)})).filter(e=>e.floor===id);openModal('floor',`${closeButton()}<div class="modal-eyebrow">EXPEDITION · FLOOR ${id} / 4</div><h2 id="modal-title">第 ${id} 層 · ${floor.name}</h2><p>三場戰鬥，第三場為本層 Boss。關卡題目至少為${difficultyLabel(floor.questionTier)}，高傷害牌可能再提高難度。</p><div class="floor-encounters">${encounters.map(e=>`<button class="floor-encounter ${e.index===state.stage?'current':''}" data-stage="${e.index}"><span>${icon(e.boss?'crown':'sword')}</span><div><strong>${e.encounter}. ${e.name}</strong><small>${e.boss?'層末 Boss':'一般遭遇'} · ${e.units.length} 名敵人 · 生命共 ${e.units.reduce((n,u)=>n+u.hp,0)} · ${difficultyLabel(e.questionTier)}題</small></div><b>${e.index<state.stage?'✓':e.index===state.stage?'目前':'›'}</b></button>`).join('')}</div>`);}
+function settingsModal(){openModal('settings',`${closeButton()}<div class="modal-eyebrow">MAKE YOURSELF AT HOME</div><h2 id="modal-title">冒險設定</h2><div class="settings-row"><div><h3>快速戰鬥</h3><p>以 1.65 倍速播放出牌與敵方動作。</p></div><button class="toggle ${settings.fast?'on':''}" data-setting="fast" role="switch" aria-checked="${!!settings.fast}" aria-label="快速戰鬥"></button></div><div class="settings-row"><div><h3>每題顯示解析</h3><p>關閉時答對會直接繼續，答錯仍顯示詳解。</p></div><button class="toggle ${settings.reviewAll?'on':''}" data-setting="reviewAll" role="switch" aria-checked="${!!settings.reviewAll}" aria-label="每題顯示解析"></button></div><div class="settings-row"><div><h3>輕柔音效</h3><p>答題結果的星光提示音。</p></div><button class="toggle ${settings.sound?'on':''}" data-setting="sound" role="switch" aria-checked="${settings.sound}" aria-label="輕柔音效"></button></div><div class="settings-row"><div><h3>戰場動態</h3><p>開啟完整戰鬥動畫；關閉後保留簡短命中提示。</p></div><button class="toggle ${settings.motion?'on':''}" data-setting="motion" role="switch" aria-checked="${settings.motion}" aria-label="戰場動態"></button></div><div class="settings-row"><div><h3>重新開始遠征</h3><p>將重設本次牌組、戰鬥與答題紀錄。</p></div><button class="secondary-button danger-button" data-confirm-reset>重新開始</button></div><p class="credits">人物模型：<a href="https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0" target="_blank" rel="noopener">KayKit Adventurers · Kay Lousberg</a>（CC0）<br>敵人模型：<a href="https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0" target="_blank" rel="noopener">KayKit Skeletons · Kay Lousberg</a>（CC0）<br>3D 引擎：Three.js（MIT）· 題目為本專案原創入門練習。</p>`);}
+function floorModal(id){const floor=data.floors.find(f=>f.id===id),encounters=data.enemies.map((e,i)=>({...e,index:i,units:makeFormation(data,i,state.mode,state.players.length)})).filter(e=>e.floor===id);openModal('floor',`${closeButton()}<div class="modal-eyebrow">EXPEDITION · FLOOR ${id} / 4</div><h2 id="modal-title">第 ${id} 層 · ${floor.name}</h2>${state.relics?`<p>守護遺物 × ${state.relics} · 每回合護盾 +${state.relics}</p>`:''}<p>三場戰鬥，第三場為本層 Boss。關卡題目至少為${difficultyLabel(floor.questionTier)}，高傷害牌可能再提高難度。</p><div class="floor-encounters">${encounters.map(e=>`<button class="floor-encounter ${e.index===state.stage?'current':''}" data-stage="${e.index}"><span>${icon(e.boss?'crown':'sword')}</span><div><strong>${e.encounter}. ${e.name}</strong>${state.path?.[e.index-1]?`<small>途經 ${data.routes[state.path[e.index-1]][0]}</small>`:''}<small>${e.boss?'層末 Boss':'一般遭遇'} · ${e.units.length} 名敵人 · 生命共 ${e.units.reduce((n,u)=>n+u.hp,0)} · ${difficultyLabel(e.questionTier)}題</small></div><b>${e.index<state.stage?'✓':e.index===state.stage?'目前':'›'}</b></button>`).join('')}</div>`);}
 function catalogModal(){openModal('catalog',`${closeButton()}<div class="modal-eyebrow">CARD CODEX · ${Object.keys(data.cards).length} CARDS</div><h2 id="modal-title">為策略，找到下一張牌。</h2><p>基礎、進階、挑戰標記代表卡牌的起始題目難度；關卡與攻擊加成可能提高實際難度。每次戰鬥獎勵會從目前樓層已解鎖的卡牌中抽選。</p><div class="deck-grid">${Object.entries(data.cards).map(([id,c])=>`<div class="deck-item">${icon(c.icon)}<div><strong>${c.name}</strong><small>${c.cost} 能量 · ${typeLabels[c.type]} · ${difficultyLabel(c.difficulty)}題 · 第 ${c.minFloor} 層解鎖</small><p>${cardDescription(c,state)}</p></div></div>`).join('')}</div>`,true);}
 function stageModal(index){const e=data.enemies[index],units=makeFormation(data,index,state.mode,state.players.length);openModal('stage',`${closeButton()}<div class="modal-eyebrow">第 ${e.floor} 層 · 第 ${e.encounter} 戰 / 3</div><h2 id="modal-title">${e.chapter}</h2><div class="stage-info">${icon(index===3?'book':'map')}<div><h3>${e.name}</h3><p>${e.subtitle}<br>${units.map(u=>`${u.name}：生命 ${u.hp}、基本傷害 ${u.damage}`).join('<br>')}<br>${e.boss?'層末 Boss':'一般遭遇'} · 最低${difficultyLabel(e.questionTier)}題</p></div></div><p>${index===state.stage?'你們目前正在這裡探索。':index<state.stage?'這一站的挑戰已經完成。':'沿著遠征路線，完成前一站的挑戰即可抵達。'}</p>`);}
-function resetPresentation(){lastPresentedEvent=state.eventSeq??0;eventQueue.reset(lastPresentedEvent);shownResults.clear();state.resultsByPlayer.filter(Boolean).forEach(r=>shownResults.add(r.eventId));selectedEnemyId=null;$('enemy-hud').dataset.stage='';}
+function resetPresentation(){selectedRoute=null;lastPresentedEvent=state.eventSeq??0;eventQueue.reset(lastPresentedEvent);shownResults.clear();state.resultsByPlayer.filter(Boolean).forEach(r=>shownResults.add(r.eventId));selectedEnemyId=null;$('enemy-hud').dataset.stage='';}
 function closeStartScreen(){setupOpen=false;if(!remote)hasActiveRun=true;$('start-screen').hidden=true;document.body.classList.remove('in-start');$('game-screen').inert=false;$('game-screen').removeAttribute('aria-hidden');}
 function openStartScreen(mode=setup.mode){
   if(eventQueue.busy||busy){toast('請等目前的動作結束。');return;}
@@ -398,7 +496,7 @@ document.addEventListener('click',async event=>{const enemyTarget=event.target.c
   else if(button.hasAttribute('data-auth-logout'))signOut();
   else if(button.hasAttribute('data-start-mode')){setup.mode=button.dataset.startMode;renderSetup();$('start-screen').querySelector(`[data-start-mode="${setup.mode}"]`).focus();}
   else if(button.hasAttribute('data-start-role')){setup.roleId=button.dataset.startRole;renderSetup();$('start-screen').querySelector(`[data-start-role="${setup.roleId}"]`).focus();}
-  else if(button.hasAttribute('data-start-solo'))beginSolo();
+  else if(button.hasAttribute('data-start-solo')){if(!$('start-screen').querySelector('[data-resume-solo]')||confirm('開始新的遠征會取代目前的單人進度。確定重新開始？'))beginSolo();}
   else if(button.hasAttribute('data-resume-solo'))beginSolo(true);
   else if(button.hasAttribute('data-resume-room'))resumeRoom();
   else if(button.hasAttribute('data-back-to-run')){closeStartScreen();render();showPhase();}
@@ -409,9 +507,25 @@ document.addEventListener('click',async event=>{const enemyTarget=event.target.c
   else if(button.hasAttribute('data-order-clear')){questionDraft.order=[];questionModal();}
   else if(button.hasAttribute('data-submit-order'))dispatch({type:'answer',answer:[...questionDraft.order]});
   else if(button.hasAttribute('data-answer')){document.querySelectorAll('[data-answer]').forEach(x=>x.disabled=true);dispatch({type:'answer',answer:Number(button.dataset.answer)});}
-  else if(button.hasAttribute('data-reward'))dispatch({type:'reward',cardId:button.dataset.reward});
+  else if(button.hasAttribute('data-practice'))practiceQuestion();
+  else if(button.hasAttribute('data-mastered')){
+    const stats=readStorage(studyKey())??{};
+    if(stats[button.dataset.mastered])stats[button.dataset.mastered].missed=false;
+    saveStorage(studyKey(),stats);
+    libraryModal();
+  }
+  else if(button.hasAttribute('data-route')){
+    selectedRoute={stage:state.stage,id:button.dataset.route};
+    rewardModal();
+  }
+  else if(button.hasAttribute('data-change-route')){selectedRoute=null;rewardModal();}
+  else if(button.hasAttribute('data-shop')){
+    const item=button.previousElementSibling.value;
+    if(item)dispatch({type:'shop',service:button.dataset.shop,item});
+  }
+  else if(button.hasAttribute('data-reward'))dispatch({type:'reward',cardId:button.dataset.reward,route:selectedRoute?.id});
   else if(button.hasAttribute('data-close')||button.hasAttribute('data-cancel-question')){if(modalType==='question')dispatch({type:'cancel'});else closeModal();}
-  else if(button.hasAttribute('data-continue')){closeModal();showPhase();}
+  else if(button.hasAttribute('data-continue')){closeModal();showPhase();resumeHand();}
   else if(button.hasAttribute('data-replay')){if(busy||eventQueue.busy)return;const event=(state.events??[]).filter(e=>e.kind==='card'&&e.actor===actor()).at(-1);if(event){busy=true;try{await presentEvent(event);}finally{busy=false;render();resultModal();}}}
   else if(button.hasAttribute('data-view')){({battle:()=>{closeModal();showPhase();},library:()=>libraryModal(),team:teamModal,settings:settingsModal,help:helpModal})[button.dataset.view]?.();}
   else if(button.hasAttribute('data-topic-tab'))libraryModal(button.dataset.topicTab);
@@ -422,7 +536,7 @@ document.addEventListener('click',async event=>{const enemyTarget=event.target.c
   else if(button.hasAttribute('data-floor'))floorModal(Number(button.dataset.floor));
   else if(button.hasAttribute('data-library-level')){libraryLevel=Number(button.dataset.libraryLevel);libraryModal(libraryTopic,libraryMissed);}
   else if(button.hasAttribute('data-stage'))stageModal(Number(button.dataset.stage));
-  else if(button.hasAttribute('data-setting')){const key=button.dataset.setting;settings[key]=!settings[key];saveStorage('arcana-settings',settings);updateSound();document.body.classList.toggle('no-motion',!settings.motion);scene?.setMotion(settings.motion);if(key==='sound')playSound();settingsModal();}
+  else if(button.hasAttribute('data-setting')){const key=button.dataset.setting;settings[key]=!settings[key];saveStorage('arcana-settings',settings);updateSound();document.body.classList.toggle('no-motion',!settings.motion);scene?.setMotion(settings.motion);scene?.setSpeed(settings.fast);if(key==='sound')playSound();settingsModal();}
   else if(button.hasAttribute('data-confirm-reset')){if(remote){toast('連線中請先從組隊頁面返回單人模式。');return;}openModal('confirm-reset',`${closeButton()}<h2 id="modal-title">展開新的遠征？</h2><p>本次牌組、戰鬥與答題紀錄將會重設。</p><button class="primary-button" data-restart>重新出發 ${icon('arrow')}</button>`);}
   else if(button.hasAttribute('data-restart')){if(remote)await leaveRoom();restart();}
   else if(button.hasAttribute('data-create-room'))enterRoom();
@@ -432,12 +546,21 @@ document.addEventListener('click',async event=>{const enemyTarget=event.target.c
 });
 document.addEventListener('submit',e=>{if(e.target.id!=='numeric-answer-form')return;e.preventDefault();questionDraft.numeric=$('numeric-answer').value.trim();dispatch({type:'answer',answer:questionDraft.numeric});});
 $('end-turn').addEventListener('click',()=>dispatch({type:'end'}));$('invite-button').addEventListener('click',teamModal);$('help-button').addEventListener('click',helpModal);$('deck-button').addEventListener('click',()=>deckModal());$('sound-toggle').addEventListener('click',()=>{settings.sound=!settings.sound;updateSound();playSound();});$('reset-camera').addEventListener('click',()=>scene?.resetCamera());
-$('modal-backdrop').addEventListener('click',e=>{if(e.target===$('modal-backdrop')&&!['result','reward','reward-wait','ending'].includes(modalType)){if(modalType==='question')dispatch({type:'cancel'});else closeModal();}});
-document.addEventListener('keydown',e=>{if(setupOpen)return;if($('modal-backdrop').hidden){if(e.key==='Escape'){if(handOpen&&!myPending())setHandOpen(false);hideStatus();return;}if(e.code==='Space'&&e.target.closest('button,a,summary,input,textarea,select'))return;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==='e'){e.preventDefault();setHandOpen(!handOpen);}else if(e.key.toLowerCase()==='f'){e.preventDefault();toggleFullscreen();}else if(/^[1-8]$/.test(e.key)&&!inputLocked()&&state.phase==='battle'&&isMyTurn()&&!myPending()){if(!handOpen){setHandOpen(true);return;}const index=Number(e.key)-1,p=state.players[actor()];if(index<p.hand.length&&p.energy>=data.cards[p.hand[index]].cost){handPage=Math.floor(index/handWindow(p.hand.length,0,innerWidth,innerHeight).size);dispatch({type:'prepare',index});}}else if(e.code==='Space'&&!$('end-turn').disabled){e.preventDefault();$('end-turn').click();}return;}if(e.key==='Escape'&&!['result','reward','reward-wait','ending'].includes(modalType)){if(modalType==='question')dispatch({type:'cancel'});else closeModal();}if(e.key==='Tab'){const focusable=[...$('modal').querySelectorAll('button:not(:disabled),a,input,summary,[tabindex="0"]')];const first=focusable[0],last=focusable.at(-1);if(!first){e.preventDefault();return;}if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('modal'))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===$('modal'))){e.preventDefault();first.focus();}}});
+$('modal-backdrop').addEventListener('click',e=>{if(e.target===$('modal-backdrop')&&!['route','result','reward','reward-wait','ending'].includes(modalType)){if(modalType==='question')dispatch({type:'cancel'});else closeModal();}});
+document.addEventListener('keydown',e=>{if(setupOpen)return;if($('modal-backdrop').hidden){if(e.key==='Escape'){if(handOpen&&!myPending())setHandOpen(false);hideStatus();return;}if(e.code==='Space'&&e.target.closest('button,a,summary,input,textarea,select'))return;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==='e'){e.preventDefault();setHandOpen(!handOpen);}else if(e.key.toLowerCase()==='f'){e.preventDefault();toggleFullscreen();}else if(/^[1-8]$/.test(e.key)&&!inputLocked()&&state.phase==='battle'&&isMyTurn()&&!myPending()){if(!handOpen){setHandOpen(true);return;}const index=Number(e.key)-1,p=state.players[actor()];if(index<p.hand.length&&p.energy>=data.cards[p.hand[index]].cost){handPage=Math.floor(index/handWindow(p.hand.length,0,innerWidth,innerHeight).size);dispatch({type:'prepare',index});}}else if(e.code==='Space'&&!$('end-turn').disabled){e.preventDefault();$('end-turn').click();}return;}if(e.key==='Escape'&&!['route','result','reward','reward-wait','ending'].includes(modalType)){if(modalType==='question')dispatch({type:'cancel'});else closeModal();}if(e.key==='Tab'){const focusable=[...$('modal').querySelectorAll('button:not(:disabled),a,input,summary,[tabindex="0"]')];const first=focusable[0],last=focusable.at(-1);if(!first){e.preventDefault();return;}if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('modal'))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===$('modal'))){e.preventDefault();first.focus();}}});
 let polling=false,handViewSequence=0;
 async function pollRoom(){
-  if(!remote||polling||authBusy)return;const room=remote,view={handOpen:desiredHandOpen(),stage:state.stage,round:state.round,sequence:handViewSequence=Math.max(handViewSequence,state.handViewSequences?.[actor()]??0)+1};polling=true;let received=false;
-  try{const result=await request(`/api/rooms/${room.code}/view`,view,room.token);if(remote!==room)return;received=true;pollFailures=0;const oldPhase=state.phase;acceptState(result.state);
+  if(!remote||polling||authBusy)return;const room=remote,view={after:state.eventSeq,revision:state.revision,handOpen:desiredHandOpen(),stage:state.stage,round:state.round,sequence:handViewSequence=Math.max(handViewSequence,state.handViewSequences?.[actor()]??0)+1};polling=true;let received=false;
+  try{const result=await request(`/api/rooms/${room.code}/view`,view,room.token);if(remote!==room)return;received=true;pollFailures=0;const oldPhase=state.phase;
+    if(!result.state){
+      if(result.revision===state.revision&&(String(state.online)!==String(result.online)||String(state.handViews)!==String(result.handViews))){
+        state.online=result.online;
+        state.handViews=result.handViews;
+        render();
+      }
+      return;
+    }
+    acceptState(result.state);
     if(oldPhase==='lobby'&&state.phase==='battle'){closeModal();toast('夥伴已加入，兩人現在可以同時出牌。');}if(!busy)syncModal();
   }catch(error){
     if(remote===room&&!authBusy){
@@ -449,7 +572,7 @@ async function pollRoom(){
 }
 function renderConnection(){$('connection-pill').innerHTML=`<i></i> ${remote?pollFailures?'正在重新連線':`房間 ${escapeHTML(remote.code)}`:'單人遠征'}`;}
 render();updateSound();
-const sceneReady=import('./scene.js?v=20261024-coop-hand2').then(async({createBattlefield})=>{scene=await createBattlefield($('battlefield'),{onError:toast,floors:data.floors,cards:data.cards,onCharacterClick:index=>{if(index===actor())setHandOpen(!handOpen);else toast('點擊自己的角色，可以查看手牌。');}});scene.setMotion(settings.motion);scene.update(state);}).catch(error=>{console.error(error);$('scene-loading').innerHTML='<span>3D 戰場無法載入，請確認瀏覽器支援 WebGL。卡牌仍可正常遊玩。</span>';});
+const sceneReady=import('./scene.js?v=20261213-routes1').then(async({createBattlefield})=>{scene=await createBattlefield($('battlefield'),{onError:toast,initial:state,encounters:data.enemies,floors:data.floors,cards:data.cards,onCharacterClick:index=>{if(index===actor())setHandOpen(!handOpen);else toast('點擊自己的角色，可以查看手牌。');}});scene.setMotion(settings.motion);scene.setSpeed(settings.fast);scene.update(state);}).catch(error=>{console.error(error);$('scene-loading').innerHTML='<span>3D 戰場無法載入，請確認瀏覽器支援 WebGL。卡牌仍可正常遊玩。</span>';});
 try{
   const response=await fetch('/api/health',{signal:AbortSignal.timeout(2500)});
   if(response.ok){

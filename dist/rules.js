@@ -1,10 +1,11 @@
 export const HAND_LIMIT=8;
 export const difficultyLabel=level=>({1:'基礎',2:'進階',3:'挑戰'})[level]||'基礎';
 export const attackTypes=new Set(['attack']);
+export const upgradeBonus=(card,player)=>player.upgrades?.includes(card.name)?3:0;
 export function attackValue(card,player,enemy){
   let value=card.value;
   if(card.shieldScale)value=Math.min(32,value+Math.floor(player.shield/2));
-  value+=player.strength||0;
+  value+=(player.strength||0)+upgradeBonus(card,player);
   return enemy.vulnerable>0?Math.floor(value*1.5):value;
 }
 export function cardPreview(card,player,enemy,{base=false}={}){
@@ -13,7 +14,7 @@ export function cardPreview(card,player,enemy,{base=false}={}){
     value=base?card.value:attackValue(card,player,enemy);
     description=`造成 ${value} 點傷害${card.drawBonus?`，並抽 ${card.drawBonus} 張牌`:''}${card.healBonus?`，並恢復自己 ${card.healBonus} 點生命`:''}。${card.exhaust?'消耗。':''}`;
   }else if(['shield','teamshield'].includes(card.type)){
-    value=card.value+(base?0:player.dexterity||0);
+    value=card.value+(base?0:(player.dexterity||0)+upgradeBonus(card,player));
     description=description.replace(`${card.value} 點護盾`,`${value} 點護盾`);
   }
   return {value,description,changed:value!==card.value,direction:value>card.value?'raised':value<card.value?'lowered':'base'};

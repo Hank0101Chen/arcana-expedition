@@ -19,6 +19,7 @@ export function answerText(q,value=q.answer){
 }
 export function questionPool(data,state,topic,difficulty){
   const excluded=new Set([...state.seen,...state.pendingByPlayer.filter(Boolean).map(p=>p.question.id)]);
+  for(const player of state.players??[])for(const id of player.boundQuestions??[])if(id)excluded.add(id);
   const unseen=data.questions.filter(q=>!excluded.has(q.id)&&q.difficulty>=difficulty);
   // Keep the minimum difficulty; exhaust the card's subject before crossing subjects.
   for(const sameTopic of [true,false])for(let tier=difficulty;tier<=3;tier++){

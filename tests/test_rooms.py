@@ -80,7 +80,7 @@ class RoomTests(unittest.TestCase):
         answers=[self.action(i,type='answer',answer=test_answer(self.room.game.state['pendingByPlayer'][i]['question'])) for i in [0,1]]
         replies=self.simultaneous([(self.a['token'],answers[0]),(self.b['token'],answers[1])])
         self.assertTrue(all(code==200 for code,_ in replies));value=DATA["cards"][card]['value']
-        self.assertEqual([p['shield'] for p in self.room.game.state['players']],[value*2,value*2])
+        self.assertEqual([p['shield'] for p in self.room.game.state['players']],[value*2+1,value*2+1])
         fresh=dict(answers[0],requestId=str(uuid.uuid4()))
         self.assertEqual(self.api(self.path,fresh,self.a['token'])[0],400)
         self.assertEqual(self.room.game.state['total'],2)
@@ -128,6 +128,15 @@ class RoomTests(unittest.TestCase):
         payload=dict(handOpen=opened,sequence=sequence,stage=state['stage'],round=state['round'])
         payload.update(context)
         return self.api(f'/api/rooms/{self.code}/view',payload,[self.a,self.b][actor]['token'])
+
+    def test_presence_only_when_revision_and_events_match(self):
+        _, full = self.view(0, False, 1)
+        state = full['state']
+        _, heartbeat = self.view(0, False, 2, revision=state['revision'], after=state['eventSeq'])
+        self.assertEqual(set(heartbeat), {'revision', 'online', 'handViews'})
+        _, update = self.view(0, True, 3, revision=state['revision'], after=state['eventSeq'])
+        self.assertTrue(update['state']['handViews'][0])
+        self.assertEqual(update['state']['events'], [])
 
     def test_independent_hand_views_and_out_of_order_messages(self):
         before=copy.deepcopy(self.room.game.state)

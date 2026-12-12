@@ -48,14 +48,19 @@ class Room:
             raise PermissionError('這個帳號沒有此房間的操作權限')
         return seat
 
-    def public(self):
-        state = self.game.public()
-        state['online'] = [time.time() - seen < 10 for seen in self.seen]
+    def presence(self):
+        state = self.game.state
+        online = [time.time() - seen < 10 for seen in self.seen]
         context = (state['stage'], state['round'])
-        state['handViews'] = [bool(state['phase'] == 'battle' and state['online'][i]
+        views = [bool(state['phase'] == 'battle' and online[i]
             and not state['ready'][i] and state['players'][i]['hp'] > 0
             and self.hand_context[i] == context and self.hand_open[i]
             and time.time() - self.hand_seen[i] < 8) for i in range(2)]
+        return dict(online=online, handViews=views, revision=state['revision'])
+
+    def public(self, after=0):
+        state = self.game.public(after)
+        state.update(self.presence())
         state['handViewSequences'] = self.hand_sequence.copy()
         state['features'] = 8
         return state
@@ -350,8 +355,13 @@ class Handler(BaseHTTPRequestHandler):
                 room.seen[actor] = time.time()
                 if operation == 'view':
                     room.set_hand_view(actor, payload)
-                    return self.send_json({'state': room.public()})
-                if not all(room.public()['online']):
+                    after = payload.get('after', 0)
+                    if type(after) is not int or not 0 <= after <= room.game.state['eventSeq']:
+                        after = 0
+                    if payload.get('revision') == room.game.state['revision'] and after == room.game.state['eventSeq']:
+                        return self.send_json(room.presence())
+                    return self.send_json({'state': room.public(after)})
+                if not all(room.presence()['online']):
                     raise RuleError('等待夥伴連線後，即可繼續遠征')
                 request_id=payload.get('requestId')
                 if not isinstance(request_id,str) or not 8<=len(request_id)<=128:raise RuleError('缺少有效的操作識別碼，請重新整理網頁')
@@ -365,13 +375,16 @@ class Handler(BaseHTTPRequestHandler):
                 if payload.get('type')=='prepare' and (not isinstance(payload.get('targetId'),str) or not isinstance(payload.get('cardId'),str)):raise RuleError('缺少卡牌或目標識別碼')
                 if 'handViewSequence' in payload and (type(payload['handViewSequence']) is not int or not 0 < payload['handViewSequence'] < 2**53):
                     raise RuleError('握牌狀態序號錯誤')
-                room.game.apply(actor, payload)
+                room.game.apply(actor, payload, snapshot=False)
                 if payload.get('type') in ['answer', 'end', 'reward']:
                     room.hand_open[actor] = False
                     room.hand_sequence[actor] = max(room.hand_sequence[actor] + 1, payload.get('handViewSequence', 0))
                 room.requests[actor][request_id]=fingerprint
                 if len(room.requests[actor])>512:del room.requests[actor][next(iter(room.requests[actor]))]
-                return self.send_json({'state': room.public()})
+                after = payload.get('after', 0)
+                if type(after) is not int or not 0 <= after <= room.game.state['eventSeq']:
+                    after = 0
+                return self.send_json({'state': room.public(after)})
         except RecursionError:
             return self.reject('請求內容過於複雜', 400)
         except (AccountError, RuleError, PermissionError, KeyError, ValueError, TypeError, sqlite3.Error) as exc:
