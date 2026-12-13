@@ -1,6 +1,6 @@
 import {roleIds,makePlayer,makeFormation,partnerActor} from './party.js?v=20261213-routes1';
 import {upgradeBonus,attackValue,questionDifficulty,HAND_LIMIT} from './rules.js?v=20261213-routes1';
-import {captureVisual,enemyIntent,splitDamage} from './presentation-state.js?v=20261213-routes1';
+import {captureVisual,enemyIntent,splitDamage} from './presentation-state.js?v=partyhit1';
 import {questionPool,validAnswer,correctAnswer,useTalent} from './questions.js?v=lesson1';
 export function createGame(data) {
   const shuffle=a=>{const result=[...a];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;};
@@ -47,9 +47,9 @@ export function createGame(data) {
         if(move.kind==='guard')enemy.shield+=move.value;else enemy.charge+=move.value;
         emit({kind:'enemySupport',enemyId:enemy.id,type:move.kind,value:move.value,name:enemy.name,attackName:move.name,visualBefore:before,visualAfter:captureVisual(state)});log(`${enemy.name}：${move.name}。`);
       }else{
-        const damage=move.damage,targets=move.target==='all'?state.players.map((_,i)=>i):[move.targetActor],hits=state.players.map(()=>({blocked:0,damage:0})),impacts=[];
+        const damage=move.damage,targets=state.players.map((_,i)=>i),hits=state.players.map(()=>({blocked:0,damage:0})),impacts=[];
         for(const part of splitDamage(damage,move.hits)){
-          const strike=state.players.map((x,i)=>targets.includes(i)?{blocked:Math.min(x.shield,part),damage:Math.min(x.hp,Math.max(0,part-x.shield))}:{blocked:0,damage:0});
+          const strike=state.players.map(x=>({blocked:Math.min(x.shield,part),damage:Math.min(x.hp,Math.max(0,part-x.shield))}));
           state.players.forEach((x,i)=>{x.hp-=strike[i].damage;x.shield-=strike[i].blocked;hits[i].blocked+=strike[i].blocked;hits[i].damage+=strike[i].damage;});impacts.push({hits:strike,visualAfter:captureVisual(state)});
         }
         enemy.charge=0;emit({kind:'enemy',enemyId:enemy.id,targets,name:enemy.name,attackName:move.name,model:enemy.model,style:move.style,clip:move.clip,damage,hits,impacts,visualBefore:before,visualAfter:captureVisual(state)});log(`${enemy.name}使出「${move.name}」，造成 ${damage} 點攻擊傷害。`);

@@ -6,6 +6,15 @@ import {enemyIntent,splitDamage,captureVisual,defeatedEnemies,playerActing} from
 const data=JSON.parse(readFileSync(new URL('../dist/data.json',import.meta.url)));
 const g=createGame(data);g.start('coop');const s=g.state;s.enemies.forEach(e=>{e.attackTarget='all';e.cycle=['attack'];});s.round=2;s.players[0].shield=6;s.players[1].shield=20;g.apply(0,{type:'end'});g.apply(1,{type:'end'});
 const e=s.events.find(e=>e.kind==='enemy');assert.equal(e.impacts.length,2);assert.equal(e.impacts[0].visualAfter.players[0].shield,2);assert.equal(e.impacts[1].visualAfter.players[0].hp,51);assert.equal(e.visualAfter.players[1].shield,13);assert.equal(s.events.find(e=>e.kind==='roundend').visualAfter.players[1].shield,0);
+assert.deepEqual(e.targets,[0,1]);
+for(const battle of data.enemies)for(const [slot,unit] of battle.formation.entries()){
+  for(let round=1;round<=12;round++){
+    const move=enemyIntent({...unit,slot,partySize:2},round);
+    if(move.kind!=='attack')continue;
+    assert.equal(move.target,'all');
+    assert.equal(move.damage,unit.attackTarget==='all'?unit.damage:Math.ceil(unit.damage/2));
+  }
+}
 const before=structuredClone(e.visualBefore);s.enemies[0].hp=900;assert.deepEqual(e.visualBefore,before);
 for(const battle of data.enemies)for(const u of battle.formation)for(let round=1;round<8;round++){const move=enemyIntent({...u,weak:0},round);if(move.kind==='attack')assert.equal(splitDamage(move.damage,move.hits).reduce((a,b)=>a+b,0),u.damage);}
 // A poll may deliver player 2 while player 1 is still animating. Never overlap,

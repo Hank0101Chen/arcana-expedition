@@ -37,10 +37,9 @@ def enemy_intent(enemy, round_number=1):
     move = copy.deepcopy(moves[(round_number-1)%len(moves)])
     pressure=min(enemy.get('pressureCap',0),max(0,round_number-enemy.get('pressureAfter',0))*enemy.get('pressureStep',0))
     raw = enemy['damage']+enemy.get('charge',0)+pressure
-    sweep = coop and (round_number - enemy['slot'] + 2) % 4 == 0
-    if sweep and enemy.get('attackTarget') != 'all':
+    if coop and enemy.get('attackTarget') != 'all':
         raw = (raw + 1) // 2
-    move.update(pressure=pressure,kind='attack',damage=raw*3//4 if enemy['weak'] else raw,target='all' if sweep else enemy.get('attackTarget','single'),targetActor=(round_number-1+enemy.get('slot',0))%enemy.get('partySize',2),cycleStep=step+1,cycleLength=len(cycle))
+    move.update(pressure=pressure,kind='attack',damage=raw*3//4 if enemy['weak'] else raw,target='all',cycleStep=step+1,cycleLength=len(cycle))
     return move
 
 def capture_visual(state):
@@ -178,9 +177,9 @@ class Game:
                 self.log(f'{enemy["name"]}：{move["name"]}。')
             else:
                 damage=move['damage'];hits=[dict(blocked=0,damage=0) for _ in s['players']];impacts=[]
-                targets=list(range(len(s['players']))) if move['target']=='all' else [move['targetActor']]
+                targets=list(range(len(s['players'])))
                 for part in split_damage(damage,move['hits']):
-                    strike=[dict(blocked=min(x['shield'],part),damage=min(x['hp'],max(0,part-x['shield']))) if i in targets else dict(blocked=0,damage=0) for i,x in enumerate(s['players'])]
+                    strike=[dict(blocked=min(x['shield'],part),damage=min(x['hp'],max(0,part-x['shield']))) for x in s['players']]
                     for x,hit,total in zip(s['players'],strike,hits):
                         x['hp']-=hit['damage'];x['shield']-=hit['blocked'];total['blocked']+=hit['blocked'];total['damage']+=hit['damage']
                     impacts.append(dict(hits=strike,visualAfter=capture_visual(s)))

@@ -14,7 +14,7 @@ export function simulate(data,{mode='solo',roles=['knight'],accuracy=1,strategy=
     const route=chooseRoute?chooseRoute(s,actor):s.branches[(s.stage+actor)%s.branches.length];
     game.apply(actor,{type:'reward',cardId:pick??options[0],route});continue;
    }
-   const incoming=s.enemies.filter(e=>e.hp>0).reduce((n,e)=>n+(e.intent.kind==='attack'&&(e.intent.target==='all'||e.intent.targetActor===actor)?e.intent.damage:0),0),threat=Math.max(0,incoming-p.shield);
+   const incoming=s.enemies.filter(e=>e.hp>0).reduce((n,e)=>n+(e.intent.kind==='attack'?e.intent.damage:0),0),threat=Math.max(0,incoming-p.shield);
    const priority=c=>c.type==='heal'?(s.players.some(x=>x.hp<x.maxHp-c.value*.8)?90:-20):['shield','teamshield'].includes(c.type)?(strategy==='careful'&&threat>0?65+Math.min(c.value,threat):0):c.type==='attack'?60+c.value*.2:['strength','teamstrength','power','poison','energy','draw'].includes(c.type)?75:20;
    const cards=p.hand.map((id,index)=>({id,index,c:data.cards[id]})).filter(x=>x.c.cost<=p.energy).sort((a,b)=>priority(b.c)-priority(a.c));
    if(!cards.length){const hp=s.players.reduce((n,p)=>n+p.hp,0),round=s.round;game.apply(actor,{type:'end'});damageTaken+=Math.max(0,hp-s.players.reduce((n,p)=>n+p.hp,0));if(s.round!==round||s.phase==='lost')enemyPhases++;continue;}

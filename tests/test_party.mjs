@@ -13,7 +13,7 @@ for(const role of ['knight','mage']){
  for(let stage=0;stage<12;stage++){
   const legacy=structuredClone(s);legacy.stage=stage;legacy.features=4;legacy.enemy={hp:100,maxHp:100};legacy.enemies=undefined;g.restore(legacy);
   assert.equal(g.state.enemies.length,2);
-  g.state.enemies.forEach((e,i)=>{assert.ok(e.maxHp<data.enemies[stage].formation[i].hp);assert.ok(e.damage<=data.enemies[stage].formation[i].damage);for(let r=1;r<=9;r++)assert.equal(enemyIntent(e,r).targetActor??0,0);});
+  g.state.enemies.forEach((e,i)=>{assert.ok(e.maxHp<data.enemies[stage].formation[i].hp);assert.ok(e.damage<=data.enemies[stage].formation[i].damage);for(let r=1;r<=9;r++){const move=enemyIntent(e,r);if(move.kind==='attack')assert.equal(move.target,'all');}});
  }
 }
 for(const role of ['knight','mage']){

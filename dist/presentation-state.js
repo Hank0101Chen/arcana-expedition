@@ -10,8 +10,8 @@ export function enemyIntent(enemy,round=1){
   const kind=coop&&(round===1||sweep)?'attack':cycle[step];
   if(kind!=='attack')return {kind,name:kind==='guard'?'架起防線':'蓄勢待發',style:'support',clip:'Spellcast_Raise',hits:0,damage:0,value:kind==='guard'?enemy.guard:(enemy.chargeGain??2),cycleStep:step+1,cycleLength:cycle.length};
   const move={...moves[(round-1)%moves.length]},pressure=enemy.pressureStep?Math.min(enemy.pressureCap,Math.max(0,round-enemy.pressureAfter)*enemy.pressureStep):0,base=enemy.damage+(enemy.charge??0)+pressure;
-  const raw=sweep&&enemy.attackTarget!=='all'?Math.ceil(base*.5):base;
-  return {...move,pressure,kind:'attack',damage:enemy.weak?Math.floor(raw*.75):raw,target:sweep?'all':enemy.attackTarget??'single',targetActor:(round-1+(enemy.slot??0))%(enemy.partySize??2),cycleStep:step+1,cycleLength:cycle.length};
+  const raw=coop&&enemy.attackTarget!=='all'?Math.ceil(base*.5):base;
+  return {...move,pressure,kind:'attack',damage:enemy.weak?Math.floor(raw*.75):raw,target:'all',cycleStep:step+1,cycleLength:cycle.length};
 }
 export function splitDamage(total,count=1){return Array.from({length:count},(_,i)=>Math.floor(total/count)+(i<total%count?1:0));}
 export function easedValue(from,to,progress){const t=Math.max(0,Math.min(1,progress)),ease=1-Math.pow(1-t,3);return from+(to-from)*ease;}

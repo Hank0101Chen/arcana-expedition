@@ -72,7 +72,7 @@ class GameTests(unittest.TestCase):
         with self.assertRaises(RuleError):g.apply(1,dict(type='prepare',index=0))
         g.apply(0,dict(type='end'))
         self.assertEqual(g.state['active'],0);self.assertEqual(g.state['round'],2)
-        self.assertTrue(all(e['intent'].get('targetActor',0)==0 for e in g.state['enemies']))
+        self.assertTrue(all(e['intent']['kind']!='attack' or e['intent']['target']=='all' for e in g.state['enemies']))
     def test_end_waits_for_both_and_rejects_duplicate_end(self):
         self.prepare(0);self.g.apply(1,dict(type='end'))
         self.assertEqual(self.s['round'],1);self.assertEqual(self.s['players'][0]['hp'],52)
@@ -104,11 +104,26 @@ class GameTests(unittest.TestCase):
         self.assertEqual(attacks[1]['visualAfter']['players'][0]['shield'],8)
         expiry=next(e for e in self.s['events'] if e['kind']=='roundend')
         self.assertEqual(expiry['visualAfter']['players'][0]['shield'],0);self.assertEqual(self.s['players'][0]['shield'],4)
+    def test_every_attack_hits_both_with_independent_shields(self):
+        first, second = self.s['players']
+        first['shield'] = 5
+        hp = [first['hp'], second['hp']]
+        self.g.apply(0, dict(type='end'))
+        self.g.apply(1, dict(type='end'))
+        attacks = [event for event in self.s['events'] if event['kind']=='enemy']
+        self.assertEqual([event['targets'] for event in attacks], [[0,1],[0,1]])
+        self.assertEqual([event['damage'] for event in attacks], [4,3])
+        self.assertEqual([first['hp'], second['hp']], [hp[0]-2, hp[1]-7])
+
     def test_enemy_cycles_targeting_and_guard(self):
         e=self.s['enemies'][1]
         self.assertEqual([enemy_intent(e,r)['kind'] for r in range(1,5)],['attack','guard','attack','charge'])
-        self.assertEqual(enemy_intent(self.s['enemy'],1)['targetActor'],0)
-        self.assertEqual(enemy_intent(e,1)['targetActor'],1)
+        for enemy in self.s['enemies']:
+            for turn in range(1, 13):
+                move = enemy_intent(enemy, turn)
+                if move['kind'] == 'attack':
+                    self.assertEqual(move['target'], 'all')
+                    self.assertNotIn('targetActor', move)
         self.s['round']=2;self.g.apply(0,dict(type='end'));self.g.apply(1,dict(type='end'))
         self.assertEqual(e['shield'],7)
         self.s['players'][0].update(hand=['strike'],energy=3);hp=e['hp'];self.prepare(target=e['id']);self.answer()
