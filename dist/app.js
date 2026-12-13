@@ -414,6 +414,11 @@ function authError(message){
   $('auth-error').textContent=message;
   $('auth-error').hidden=!message;
 }
+function revealPassword(visible){
+  $('auth-password').type=visible?'text':'password';
+  $('auth-reveal').textContent=visible?'隱藏':'顯示';
+  $('auth-reveal').setAttribute('aria-label',visible?'隱藏密碼':'顯示密碼');
+}
 function setAuthMode(mode){
   authMode=mode;
   const registering=mode==='register';
@@ -421,12 +426,9 @@ function setAuthMode(mode){
   $('auth-submit').textContent=registering?'註冊並登入':'登入';
   $('auth-switch').textContent=registering?'已有帳號？登入':'還沒有帳號？註冊';
   $('auth-password').autocomplete=registering?'new-password':'current-password';
-  $('auth-password').minLength=registering?15:1;
   $('auth-password').value='';
-  $('auth-confirm').value='';
-  $('auth-confirm').required=registering;
-  $('auth-confirm').disabled=!registering;
-  $('auth-confirm-field').hidden=!registering;
+  revealPassword(false);
+  $('auth-username-hint').hidden=!registering;
   $('auth-password-hint').hidden=!registering;
   authError('');
 }
@@ -444,21 +446,29 @@ function setAuthSubmitting(submitting){
   $('auth-switch').disabled=submitting;
   $('auth-username').readOnly=submitting;
   $('auth-password').readOnly=submitting;
-  $('auth-confirm').readOnly=submitting;
+  $('auth-reveal').disabled=submitting;
 }
 async function submitAuth(event){
   event.preventDefault();
   if(authBusy)return;
   authError('');
   const password=$('auth-password').value;
-  if(authMode==='register'&&password!==$('auth-confirm').value){
-    authError('兩次輸入的密碼不同。');
-    $('auth-confirm').focus();
+  const username=$('auth-username').value.trim();
+  if(!username||[...username].length>24){
+    authError('帳號長度需為 1–24 字。');
+    $('auth-username').focus();
     return;
   }
+  const length=[...password].length;
+  if(authMode==='register'&&(length<8||length>128)){
+    authError('密碼長度需為 8–128 個字元。');
+    $('auth-password').focus();
+    return;
+  }
+  revealPassword(false);
   setAuthSubmitting(true);
   try{
-    const result=await request(`/api/auth/${authMode}`,{username:$('auth-username').value,password});
+    const result=await request(`/api/auth/${authMode}`,{username,password});
     account=result.user;
   }catch(error){
     authError(error.serverResponse?error.message:'目前無法連上帳號服務，請稍後再試。');
@@ -492,6 +502,7 @@ async function signOut(){
     document.querySelectorAll('[data-auth-logout]').forEach(button=>button.disabled=false);
   }
 }
+$('auth-reveal').addEventListener('click',()=>revealPassword($('auth-password').type==='password'));
 $('auth-form').addEventListener('submit',submitAuth);
 $('auth-close').addEventListener('click',()=>authDialog.close());
 $('auth-switch').addEventListener('click',()=>setAuthMode(authMode==='login'?'register':'login'));

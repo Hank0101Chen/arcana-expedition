@@ -67,6 +67,21 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(code, 201, reply)
         return headers['Set-Cookie'].split(';', 1)[0]
 
+    def test_simple_signup(self):
+        payload = {'username': ' 星 ', 'password': 'abcdefgh'}
+        register = '/api/auth/register'
+        for change in [{'username': '  '}, {'username': '星'*25}, {'username': '<>'},
+                       {'password': 'abcdefg'}, {'password': 'x'*129}]:
+            self.assertEqual(self.request(register, {**payload, **change})[0], 400)
+        code, headers, reply = self.request(register, payload)
+        self.assertEqual(code, 201)
+        self.assertEqual(reply['user']['username'], '星')
+        cookie = headers['Set-Cookie'].split(';', 1)[0]
+        self.assertEqual(self.request('/api/auth/me', cookie=cookie)[2], reply)
+        self.assertEqual(self.request('/api/auth/login', dict(payload, username='星'))[0], 200)
+        self.assertEqual(self.request(register, dict(payload, username='星.A'))[0], 201)
+        self.assertEqual(self.request(register, dict(payload, username='星.a'))[0], 409)
+
     def test_registration_and_login_survive_store_reopen_and_logout_revokes(self):
         identity = 'persist_tester'
         registered = self.register(identity.upper())

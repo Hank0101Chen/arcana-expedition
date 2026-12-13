@@ -14,7 +14,7 @@ import time
 
 PASSWORD_ROUNDS = 600_000
 SESSION_SECONDS = 7 * 24 * 60 * 60
-USERNAME = re.compile(r'[a-zA-Z0-9_]{3,24}')
+USERNAME = re.compile(r'[\w.]{1,24}')
 SESSION_TOKEN = re.compile(r'[A-Za-z0-9_-]{43}')
 
 
@@ -26,14 +26,16 @@ class AccountError(Exception):
 
 def credentials(payload, registering):
     username, password = payload.get('username'), payload.get('password')
-    if not isinstance(username, str) or not USERNAME.fullmatch(username.strip()):
-        raise AccountError('帳號需為 3–24 個英文字母、數字或底線')
-    minimum = 15 if registering else 1
+    if isinstance(username, str):
+        username = username.strip().casefold()
+    if not isinstance(username, str) or not USERNAME.fullmatch(username):
+        raise AccountError('帳號需為 1–24 字，可用中文、英文字母、數字、底線或句點')
+    minimum = 8 if registering else 1
     if not isinstance(password, str) or not minimum <= len(password) <= 128:
-        raise AccountError('密碼長度需為 15–128 個字元' if registering else '帳號或密碼不正確',
+        raise AccountError('密碼長度需為 8–128 個字元' if registering else '帳號或密碼不正確',
                            400 if registering else 401)
     try:
-        return username.strip().lower(), password.encode('utf-8')
+        return username, password.encode('utf-8')
     except UnicodeEncodeError:
         raise AccountError('密碼含有無效字元') from None
 

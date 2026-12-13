@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#111c1b"><meta name="description" content="一場用知識點亮的雙人冒險。3D 合作卡牌、基礎資訊題目，與夥伴一起探索未知。">
   <title>知識遠征 Arcana｜雙人合作卡牌冒險</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23172522'/%3E%3Cpath d='M20 4 33 20 20 36 7 20Z' fill='none' stroke='%23d8bf81' stroke-width='2'/%3E%3Cpath d='m12 23 8-12 8 12-8-4Z' fill='%23d8bf81'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261213-routes1">
+  <link rel="stylesheet" href="./style.css?v=simple-auth1">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body class="in-start">
@@ -91,16 +91,21 @@
     <button class="modal-close" type="button" id="auth-close" aria-label="關閉登入視窗"><svg><use href="#i-close"/></svg></button>
     <h2 id="auth-title">登入</h2>
     <form id="auth-form" method="dialog">
-      <label class="field" for="auth-username">帳號<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" aria-describedby="auth-username-hint"></label>
-      <small id="auth-username-hint">3–24 個英文字母、數字或底線。</small>
-      <label class="field" for="auth-password">密碼<input id="auth-password" name="password" type="password" autocomplete="current-password" required maxlength="128" aria-describedby="auth-password-hint"></label>
-      <small id="auth-password-hint" hidden>15–128 個字元，可以用一句好記的話當密碼。</small>
-      <label class="field" id="auth-confirm-field" for="auth-confirm" hidden>確認密碼<input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128"></label>
+      <label class="field" for="auth-username">帳號<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="auth-username-hint"></label>
+      <small id="auth-username-hint" hidden>1–24 字，可用中文、英文、數字、底線或句點。</small>
+      <div class="field">
+        <label for="auth-password">密碼</label>
+        <div class="password-entry">
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" required aria-describedby="auth-password-hint">
+          <button type="button" id="auth-reveal" class="text-button" aria-controls="auth-password">顯示</button>
+        </div>
+      </div>
+      <small id="auth-password-hint" hidden>至少 8 個字元，可用一句好記的話。</small>
       <p id="auth-error" class="form-error" role="alert" hidden></p>
       <button id="auth-submit" type="submit" class="primary-button">登入</button>
     </form>
     <button id="auth-switch" type="button" class="text-button">還沒有帳號？註冊</button>
   </dialog>
-  <script type="module" src="./app.js?v=lesson1"></script>
+  <script type="module" src="./app.js?v=simple-auth1"></script>
 </body>
 </html>
